@@ -1,0 +1,33 @@
+sequenceDiagram
+    participant C as Clinician
+    participant FE as React Frontend
+    participant API as FastAPI Backend
+    participant PS as Prediction Service
+    participant PP as Preprocessor
+    participant ML as LSTM-GRU Model
+    participant CAL as Calibrator
+    participant XAI as IG Explainer
+    participant DB as PostgreSQL
+    participant EM as Email Service
+
+    C->>FE: Submit patient observations
+    FE->>API: POST /api/predictions/score
+    API->>PS: predict(patient_id, observations)
+    PS->>PP: transform_patient(df, mask=True)
+    PP-->>PS: features (seq_len x 80)
+    PS->>PS: create_sliding_windows(12h)
+    PS->>ML: forward(window_tensor)
+    ML-->>PS: raw_logit, raw_probability
+    PS->>CAL: calibrate(raw_logit)
+    CAL-->>PS: calibrated_probability
+    PS->>PS: classify_risk(calibrated_prob)
+    PS->>XAI: explain(window_tensor)
+    XAI-->>PS: top_features[]
+    PS->>DB: Store Prediction + Explanations
+    alt risk_level == HIGH
+        PS->>EM: send_high_risk_email()
+        EM-->>PS: email_status
+    end
+    PS-->>API: PredictionResponse
+    API-->>FE: JSON response
+    FE-->>C: Display risk + explanations

@@ -1,0 +1,219 @@
+% =========================================================
+% CHAPTER 5: SYSTEM IMPLEMENTATION
+% =========================================================
+
+\chapter{SYSTEM IMPLEMENTATION}
+\label{chap:implementation}
+
+This chapter describes the implementation details of the Explainable Hybrid LSTM--GRU Model for Missingness-Aware Early Sepsis Prediction. Each module is explained with its functionality, the algorithms used, and the key implementation decisions.
+
+\section{MODULE DESCRIPTION}
+\label{sec:module_description}
+
+The system is divided into the following modules, each responsible for a specific aspect of the overall functionality:
+
+\begin{enumerate}
+  \item \textbf{Data Preprocessing Module} --- Loads, cleans, imputes, standardises, and generates missingness masks for the PhysioNet 2019 dataset.
+  \item \textbf{Windowing Module} --- Creates 12-hour sliding window sequences from patient time series for temporal model input.
+  \item \textbf{Model Architecture Module} --- Implements the five model variants for controlled ablation: LSTMBaseline, GRUBaseline, HybridLSTMGRU, and their masked counterparts.
+  \item \textbf{Training and Evaluation Module} --- Trains all model variants with class-weighted loss, learning rate scheduling, and early stopping, and evaluates using AUROC, AUPRC, Brier score, ECE, and PhysioNet utility metrics.
+  \item \textbf{Probability Calibration Module} --- Applies temperature scaling to improve the reliability of predicted probabilities.
+  \item \textbf{Explainability Module} --- Computes integrated gradients attributions decomposed into value and missingness contributions.
+  \item \textbf{Backend API Module} --- Provides RESTful endpoints for authentication, patient management, real-time inference, alert management, and analytics.
+  \item \textbf{Frontend Interface Module} --- Delivers eight clinical workflows through a React single-page application.
+  \item \textbf{Alert and Notification Module} --- Manages clinical alerts with severity classification and automated email dispatch for high-risk patients.
+\end{enumerate}
+
+\subsection{Data Preprocessing Module}
+\label{subsec:data_preprocessing}
+
+The data preprocessing module is implemented in the \texttt{Sepsis\-Preprocessor} class, which learns statistical parameters exclusively from training data to prevent information leakage into the validation and test sets.
+
+The preprocessing pipeline operates in five sequential steps for each patient:
+
+\textbf{Algorithm: Data Preprocessing Pipeline}
+\begin{enumerate}
+  \item \textbf{Input:} Raw patient DataFrame with 40 clinical features (8 vital signs, 26 laboratory values, 6 demographics) and hourly sepsis labels.
+  \item \textbf{Missingness Mask Generation:} For each feature $j$ at hour $t$, compute $m_{t,j} = 1$ if $x_{t,j}$ is NaN, and $m_{t,j} = 0$ if $x_{t,j}$ is observed. This captures the original missingness pattern before any imputation.
+  \item \textbf{Forward-Fill Imputation:} Within each patient's ICU stay, propagate the most recently observed value forward in time: if $x_{t,j}$ is missing and $x_{t-1,j}$ was observed (or previously forward-filled), set $x_{t,j} = x_{t-1,j}$.
+  \item \textbf{Training Median Imputation:} For remaining NaN values (typically at the start of a stay before any measurement), fill with the training-set population median for that feature: $x_{t,j} = \text{median}_{\text{train}}(j)$.
+  \item \textbf{Z-Score Standardisation:} Scale each feature using training-set statistics: $\hat{x}_{t,j} = (x_{t,j} - \mu_{\text{train},j}) / \sigma_{\text{train},j}$, where $\sigma_{\text{train},j} = 1.0$ for features with zero variance.
+  \item \textbf{Concatenation:} Produce the final input vector $\mathbf{z}_t = [\hat{\mathbf{x}}_t \| \mathbf{m}_t] \in \mathbb{R}^{80}$.
+  \item \textbf{Output:} Feature array of shape (sequence\_length, 80), target array, and raw unimputed values.
+\end{enumerate}
+
+The fitted preprocessor (medians, means, standard deviations) is serialised to \texttt{preprocessor.pkl} using joblib for deployment.
+
+Patient-level data splitting is performed using NumPy with seed 42, partitioning patients into 70\% training, 15\% validation, and 15\% test sets with explicit overlap assertions to prevent data leakage.
+
+\subsection{Windowing Module}
+\label{subsec:windowing}
+
+The windowing module creates temporal sequences from preprocessed patient data through the \texttt{create\_sliding\_windows} function and the \texttt{Sepsis\-Window\-Dataset} class.
+
+For each patient, sliding windows of size 12 hours with stride 1 are extracted. For prediction time $t$, the window contains the feature vectors from hours $\max(1, t-11)$ through $t$. When fewer than 12 hours of history are available (early ICU admission hours), the window is left-padded with zero vectors to maintain a consistent shape of $(12, 80)$. The label for each window is the sepsis label at the final hour $t$ of the window.
+
+The \texttt{Sepsis\-Window\-Dataset} extends PyTorch's \texttt{Dataset} class, iterating over all patient DataFrames, applying the preprocessor transformation, creating sliding windows, and vertically stacking all windows across patients. Each item returned contains the window tensor, label tensor, patient identifier, and end-hour index.
+
+Three DataLoaders are created for training (shuffled), validation (sequential), and test (sequential) sets with a batch size of 64 and no parallel worker processes.
+
+\subsection{Model Architecture Module}
+\label{subsec:model_architecture}
+
+The model architecture module implements three PyTorch \texttt{nn.Module} classes that are configured into five controlled variants through a model registry.
+
+\textbf{LSTMBaseline:} A two-layer LSTM encoder with 48 hidden units (or 64, configurable), followed by a classification head consisting of a linear layer mapping hidden dimensions to a fully connected dimension (32), ReLU activation, dropout (0.3), and a final linear layer producing a scalar logit. The forward pass extracts the final hidden state $\mathbf{h}^L_{T}$ from the last LSTM layer and passes it through the classification head.
+
+\textbf{GRUBaseline:} Architecturally identical to LSTMBaseline but uses \texttt{nn.GRU} instead of \texttt{nn.LSTM}. The GRU's simplified two-gate mechanism (reset and update gates) provides a more parameter-efficient encoder that responds efficiently to recent input changes.
+
+\textbf{HybridLSTMGRU:} The proposed architecture employs parallel LSTM and GRU branches processing the same input sequence simultaneously. The LSTM branch captures long-range temporal dependencies through its cell state mechanism, while the GRU branch captures responsive recent dynamics. The final hidden states from both branches are concatenated as $[\mathbf{h}^L_T \| \mathbf{h}^G_T]$ and fused through a linear layer mapping to a fusion dimension (64), followed by ReLU, dropout (0.3), and a final linear layer producing the scalar logit $s$.
+
+The \textbf{Model Registry} maps five configuration keys to specific architectures and input dimensions:
+
+\begin{table}[htbp]
+  \centering
+  \caption{Five-Model Ablation Configuration}
+  \label{tab:model_registry}
+  \begin{tabular}{|l|l|c|c|}
+    \hline
+    \textbf{Variant} & \textbf{Architecture} & \textbf{Input Dim} & \textbf{Mask} \\
+    \hline
+    Baseline A & LSTMBaseline      & 40 & No  \\
+    \hline
+    Baseline B & GRUBaseline       & 40 & No  \\
+    \hline
+    Baseline C & HybridLSTMGRU     & 40 & No  \\
+    \hline
+    Baseline D & LSTMBaseline      & 80 & Yes \\
+    \hline
+    Proposed   & HybridLSTMGRU     & 80 & Yes \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\subsection{Training and Evaluation Module}
+\label{subsec:training_evaluation}
+
+The \texttt{SepsisTrainer} class implements the training loop with the following configuration:
+
+\begin{table}[htbp]
+  \centering
+  \caption{Training Configuration}
+  \label{tab:training_config}
+  \begin{tabular}{|l|l|}
+    \hline
+    \textbf{Parameter} & \textbf{Value} \\
+    \hline
+    Loss Function      & Binary Cross-Entropy with Logits \\
+    \hline
+    Optimiser          & AdamW \\
+    \hline
+    Learning Rate      & $10^{-3}$ \\
+    \hline
+    Weight Decay       & $10^{-4}$ \\
+    \hline
+    Batch Size         & 64 \\
+    \hline
+    Gradient Clipping  & max norm 5.0 \\
+    \hline
+    Positive Class Weight & $\text{clip}(N_{\text{neg}} / N_{\text{pos}}, 5, 25)$ \\
+    \hline
+    LR Scheduler       & ReduceLROnPlateau (factor=0.5, patience=2) \\
+    \hline
+    Early Stopping     & Patience 3 on validation loss \\
+    \hline
+    Hidden Dimension   & 48 \\
+    \hline
+    Recurrent Layers   & 2 \\
+    \hline
+    Dropout            & 0.3 \\
+    \hline
+  \end{tabular}
+\end{table}
+
+The positive class weight addresses the severe class imbalance (approximately 44:1 negative-to-positive ratio) by scaling the loss for positive samples. The weight is dynamically computed from the training set as $w_+ = N_{\text{neg}} / N_{\text{pos}}$ and clamped to the range $[5, 25]$ to prevent extreme gradient magnitudes.
+
+The evaluation module computes comprehensive metrics:
+
+\begin{itemize}
+  \item \textbf{AUROC:} Area under the Receiver Operating Characteristic curve (threshold-free discrimination).
+  \item \textbf{AUPRC:} Area under the Precision-Recall curve (more informative under class imbalance).
+  \item \textbf{Brier Score:} Mean squared error between predicted probabilities and actual outcomes.
+  \item \textbf{ECE:} Expected Calibration Error measured across 10 probability bins.
+  \item \textbf{F1 Score:} Harmonic mean of precision and recall at the optimal threshold.
+  \item \textbf{PhysioNet Utility Score:} Official challenge scoring with TP=+1.0, FP=--0.05, FN=--1.0, TN=0.0.
+  \item \textbf{Bootstrap Confidence Intervals:} 95\% CIs for AUROC, AUPRC, sensitivity, and specificity via 500 bootstrap resamples.
+  \item \textbf{Early Warning Lead Time:} Estimated hours of advance warning before clinical sepsis onset.
+\end{itemize}
+
+The ablation experiment trains all five models sequentially, saving per-model checkpoints and copying the proposed model's checkpoint as \texttt{best\_model.pt} for deployment.
+
+\subsection{Probability Calibration Module}
+\label{subsec:calibration_module}
+
+The calibration module implements temperature scaling through the \texttt{Temperature\-Scaling\-Calibrator} class. A single scalar parameter $T > 0$ is optimised to minimise the negative log-likelihood on validation set logits:
+
+\begin{equation}
+T^* = \arg\min_{T} \left[ -\frac{1}{n} \sum_{i=1}^{n} \left( y_i \log \sigma\!\left(\frac{s_i}{T}\right) + (1 - y_i) \log \left(1 - \sigma\!\left(\frac{s_i}{T}\right)\right) \right) \right]
+\label{eq:temperature}
+\end{equation}
+
+where $s_i$ is the raw logit for sample $i$, $y_i$ is the true label, and $\sigma$ is the sigmoid function. The optimisation uses L-BFGS-B with bounds $T \in [0.01, 20.0]$ and initial value $T_0 = 1.0$. Since division by $T > 0$ is a monotone transformation, AUROC and AUPRC remain unchanged; only calibration metrics (ECE and Brier score) and threshold-dependent metrics are affected.
+
+The module also implements Platt Scaling as an alternative calibrator, which learns two parameters $a$ and $b$ to compute $p = \sigma(a \cdot s + b)$.
+
+The fitted temperature parameter and the reliability diagram are saved as deployment artefacts.
+
+\subsection{Explainability Module}
+\label{subsec:explainability_module}
+
+The \texttt{SepsisExplainer} class implements Path-Integrated Gradients for feature-level attribution. For an input $\mathbf{x}$ and a zero baseline $\mathbf{x}' = \mathbf{0}$, the integrated gradients for feature $i$ are computed as:
+
+\begin{equation}
+\text{IG}_i(\mathbf{x}) = (x_i - x'_i) \times \frac{1}{n} \sum_{k=1}^{n} \frac{\partial F\!\left(\mathbf{x}' + \frac{k}{n}(\mathbf{x} - \mathbf{x}')\right)}{\partial x_i}
+\label{eq:integrated_gradients}
+\end{equation}
+
+where $F$ is the pre-sigmoid logit function and $n = 20$ interpolation steps. The computation proceeds as follows:
+
+\textbf{Algorithm: Integrated Gradients Attribution}
+\begin{enumerate}
+  \item Perform a forward pass to obtain the risk probability and logit for the input window.
+  \item For each interpolation step $\alpha_k = k/n$ for $k = 1, \ldots, n$, compute the interpolated input $\mathbf{x}_k = \mathbf{x}' + \alpha_k(\mathbf{x} - \mathbf{x}')$.
+  \item Compute the gradient $\nabla_{\mathbf{x}} F(\mathbf{x}_k)$ with respect to the interpolated input.
+  \item Accumulate gradients across all steps and multiply by the input difference $(\mathbf{x} - \mathbf{x}')$.
+  \item Sum temporal attributions across all 12 time steps for each feature dimension.
+  \item Separate attributions into value contributions (dimensions 1--40) and missingness contributions (dimensions 41--80).
+  \item Rank features by absolute attribution magnitude and return the top-$N$ contributing features.
+\end{enumerate}
+
+Each returned feature record includes the feature name, signed contribution value, direction (positive or negative), observed clinical value, unit, and the decomposition into value and missingness contributions.
+
+\subsection{Backend API Module}
+\label{subsec:backend_module}
+
+The backend is implemented as a FastAPI application with five router groups and four service classes. At startup, the application initialises the database schema, seeds three demo user accounts (clinician, researcher, administrator) with bcrypt-hashed passwords, and seeds up to 15 initial ICU patients from PhysioNet dataset files with ML-generated predictions and explanations.
+
+The prediction service operates as a singleton that loads the trained model, preprocessor, and calibrator into memory at module import time. When a scoring request arrives, the service constructs a DataFrame from the observation sequence, runs the preprocessing pipeline with missingness mask generation, creates 12-hour sliding windows, performs inference on the latest window, applies temperature scaling, classifies the risk level, and returns the result. If the risk level is HIGH ($\geq 0.70$ calibrated probability), the email notification pipeline is automatically triggered.
+
+The patient service implements graceful degradation for explanations: it first attempts to retrieve stored explanations from the database, then dynamically computes attributions using the loaded model if no stored explanations exist, and finally falls back to representative hardcoded explanations if the model is unavailable.
+
+CORS middleware is configured to accept requests from the React development server, and a timing middleware records request processing duration in the \texttt{X-Process-Time} response header.
+
+\subsection{Frontend Interface Module}
+\label{subsec:frontend_module}
+
+The React frontend implements state management through pure \texttt{useState} hooks at the root component level, passing state and callbacks as props to child components. Navigation is handled through a state-based page switching mechanism rather than URL routing.
+
+The PatientDetails page provides five sub-tabs: Overview (risk trajectory chart and data completeness summary), Vitals (interactive vital-sign line charts with observed/imputed indicators), Labs (laboratory trajectory charts for sparse data), Why (integrated gradients attribution breakdown showing which clinical features drive the risk prediction), and Data (40-feature missingness diagnostics with an observation pattern matrix).
+
+The Insights page consolidates four analytical views into a tabbed interface: Predictive Accuracy (five-model ablation comparison table and publication-grade figure images served from the backend artifacts directory), Alarm Reliability (temperature scaling calibration reliability curves and ECE metrics), Clinical Risk Factors (global population-level feature importance rankings), and ICU Patient Population (dataset demographics and missingness statistics).
+
+The Settings page enables configuration of email alert thresholds (persisted to localStorage), test email dispatch through the backend's SMTP integration, and an email delivery audit trail.
+
+\subsection{Alert and Notification Module}
+\label{subsec:alert_module}
+
+The alert system implements a three-state lifecycle: ACTIVE (newly created when a prediction yields MEDIUM or HIGH risk), ACKNOWLEDGED (clinician has seen the alert), and RESOLVED (clinician has taken action and closed the alert).
+
+The email notification service is implemented as a singleton with JSON-file-based audit logging. When a HIGH-risk prediction is generated (calibrated probability $\geq 0.70$), the service automatically composes a multipart email containing the patient identifier, risk percentage, latest vital-sign telemetry, and the complete Surviving Sepsis Campaign 1-Hour Care Bundle protocol. The email is dispatched via SMTP with TLS if configured, or logged locally as a simulated dispatch for development environments. Every email dispatch is recorded in an audit trail with unique identifier, timestamp, recipient, patient details, delivery status, and any SMTP errors.

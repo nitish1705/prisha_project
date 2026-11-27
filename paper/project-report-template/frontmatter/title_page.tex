@@ -1,0 +1,107 @@
+% =========================================================
+% TITLE PAGE
+% =========================================================
+% Source: UG_REPORT_FORMAT.pdf, Appendix 1 (specimen)
+%         batch_86.pdf (visual reference)
+%
+% This page is NOT numbered (thispagestyle{empty}).
+% All content is centered.
+%
+% HOW TO CUSTOMIZE:
+%   - All text values are pulled from config/metadata.tex.
+%   - To change any text, edit metadata.tex — NOT this file.
+%   - Logo images should be placed in the figures/ folder.
+%   - If you don't have logo files, comment out the
+%     \includegraphics lines below and the template will
+%     still compile.
+%
+% FONT SIZE REQUIREMENTS (from official guidelines):
+%   - Project title: 18pt, Bold
+%   - "A PROJECT REPORT": 14pt, Bold
+%   - "Submitted by": 14pt, Bold Italic
+%   - Student names: 16pt, Bold
+%   - "in partial fulfillment...": 14pt, Italic
+%   - Degree name: 16pt, Bold
+%   - Branch: 14pt
+%   - College name: 14pt, Bold
+%   - University: 16pt, Bold
+%   - Month & Year: 14pt
+% =========================================================
+
+\begin{titlepage}
+  \thispagestyle{empty}
+  \begin{center}
+
+    % --- Project Title (18pt, Bold) ---
+    \vspace*{0.2cm}
+    {\TitleSize\bfseries \ProjectTitle \par}
+
+    % --- Phase (if applicable) ---
+    \ifx\ProjectPhase\empty\else
+      \vspace{0.15cm}
+      {\NormalSize\bfseries \ProjectPhase \par}
+    \fi
+
+    % --- "A PROJECT REPORT" (14pt, Bold) ---
+    \vspace{0.25cm}
+    {\NormalSize\bfseries A PROJECT REPORT PHASE I\par}
+
+    % --- "Submitted by" (14pt, Bold Italic) ---
+    \vspace{0.2cm}
+    {\NormalSize\bfseries\itshape Submitted by\par}
+
+    % --- Student Names and Register Numbers (16pt, Bold) ---
+    \vspace{0.2cm}
+    {\SubTitleSize\bfseries
+      \StudentTwoName{} (\StudentTwoRegNo)\par
+      \vspace{0.08cm}
+      \StudentOneName{} (\StudentOneRegNo)\par
+    }
+
+    % --- "in partial fulfillment..." (14pt, Italic) ---
+    \vspace{0.2cm}
+    {\NormalSize\itshape in partial fulfillment for the award of the degree\par}
+    \vspace{0.02cm}
+    {\NormalSize\itshape of\par}
+
+    % --- Degree Name (16pt, Bold) ---
+    \vspace{0.15cm}
+    {\SubTitleSize\bfseries \DegreeName\par}
+
+    % --- "in" ---
+    \vspace{0.1cm}
+    {\NormalSize\bfseries in\par}
+
+    % --- Branch of Study (14pt) ---
+    \vspace{0.1cm}
+    {\NormalSize\bfseries \BranchName\par}
+
+    % --- College Logo ---
+    \vspace{0.15cm}
+    \IfFileExists{\CollegeLogoFile}{%
+      \includegraphics[height=1.6cm]{\CollegeLogoFile}\\[0.1cm]
+    }{}
+
+    % --- College Name (14pt, Bold) ---
+    {\NormalSize\bfseries \CollegeName\par}
+
+    % --- Autonomous Status (if applicable) ---
+    \ifx\CollegeAutonomous\empty\else
+      {\NormalSize\bfseries \CollegeAutonomous\par}
+    \fi
+
+    % --- University Logo ---
+    \vspace{0.15cm}
+    \IfFileExists{\UniversityLogoFile}{%
+      \includegraphics[height=2cm]{\UniversityLogoFile}\\[0.1cm]
+    }{}
+
+    % --- University Name (16pt, Bold) ---
+    {\SubTitleSize\bfseries \UniversityName\par}
+
+    % --- Month and Year (14pt) ---
+    \vspace{0.15cm}
+    {\NormalSize \SubmissionDate\par}
+
+  \end{center}
+\end{titlepage}

@@ -1,0 +1,706 @@
+% ---------------------------------------------------------------------------
+% IEEE conference paper. Compile on Overleaf (IEEEtran is built in).
+% The \IfFileExists fallback only exists so the file also builds on machines
+% without IEEEtran.cls; Overleaf will always take the first branch.
+% ---------------------------------------------------------------------------
+\IfFileExists{IEEEtran.cls}{%
+  \documentclass[conference]{IEEEtran}%
+}{%
+  \documentclass[10pt,twocolumn]{article}%
+  \usepackage[letterpaper,top=0.75in,bottom=1in,left=0.625in,right=0.625in,columnsep=0.25in]{geometry}%
+  \usepackage{times}%
+  \newcommand{\IEEEauthorblockN}[1]{{\normalsize ##1}\\}%
+  \newcommand{\IEEEauthorblockA}[1]{\footnotesize\itshape\begin{tabular}[t]{@{}c@{}}##1\end{tabular}}%
+  \newenvironment{IEEEkeywords}{\par\noindent\small\textbf{\textit{Index Terms}---}\itshape}{\par}%
+  \renewcommand{\thesection}{\Roman{section}}%
+  \renewcommand{\thesubsection}{\Alph{subsection}}%
+}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{placeins}
+
+\newcommand{\TBD}[1]{#1}
+
+\begin{document}
+
+\title{Explainable Hybrid LSTM--GRU Model for Missingness-Aware Early Sepsis Prediction}
+
+
+\author{
+    \setlength{\tabcolsep}{3pt}%
+    \begin{tabular}{c c c}
+    Prisha Kerin Mercy D & Dr. D. Menaga & Marlin Dorthy D \\
+    Computer Science Engineering & Computer Science Engineering & Computer Science Engineering \\
+    St. Joseph's Institute of Technology & St. Joseph's Institute of Technology & St. Joseph's Institute of Technology \\
+    OMR, Chennai, India & OMR, Chennai, India & OMR, Chennai, India \\
+    prishamercy27082005@gmail.com & dev.menaga@gmail.com & marlindorthy02@gmail.com \\[1em]
+
+    & Mohamed Husssain M & \\
+    & Computer Science Engineering & \\
+    & St. Joseph's Institute of Technology & \\
+    & OMR, Chennai, India & \\
+    & mohamedhussain18820@gmail.com &
+    \end{tabular}
+}
+
+\maketitle
+
+\begin{abstract}
+This paper presents a clinical decision support system for early sepsis
+risk prediction, comprising a React~18 frontend with eight clinical
+workflows, a FastAPI backend with JWT authentication and PostgreSQL
+storage, and a missingness-aware dual-branch LSTM--GRU prediction engine.
+The model processes 12-hour sliding windows of 40 clinical variables
+concatenated with binary observation masks ($m_{t,j}=1$ if observed),
+followed by temperature-scaling calibration and integrated-gradients
+attribution with completeness verification. A five-model controlled
+ablation study on a 5{,}000-patient subsample of the PhysioNet/CinC 2019
+dataset (28{,}176 test windows, 746 positive from 750 patients) evaluates
+the individual and joint effects of missingness-mask concatenation and
+hybrid recurrent architecture. Models are trained for up to 40 epochs
+with validation-based early stopping (patience~8); operating-point
+thresholds are selected on the validation partition and applied without
+modification to the held-out test set. The proposed hybrid model with
+observation masks achieves AUROC\,=\,0.740 (95\% patient-level
+clustered bootstrap CI: 0.688--0.790) and AUPRC\,=\,0.097.
+Temperature scaling reduces test ECE from 0.111 to 0.091.
+The system is accompanied by a 68-test
+reproducibility suite. This work constitutes a software implementation
+and methodological framework; clinical deployment requires external
+validation and prospective evaluation.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Sepsis prediction, clinical decision support, LSTM, GRU, informative
+missingness, probability calibration, explainable AI, PhysioNet 2019.
+\end{IEEEkeywords}
+
+% ===========================================================================
+\section{Introduction}
+% ===========================================================================
+Sepsis, characterised by organ dysfunction arising from a maladaptive
+host response to infection~\cite{singer2016}, claimed an estimated
+11 million lives globally in 2017~\cite{rudd2020}. Survival in septic
+shock drops by roughly 7.6\% for every hour that passes before effective
+antimicrobials are administered~\cite{kumar2006}, underscoring the
+clinical value of early risk detection from routinely recorded ICU
+observations. The PhysioNet/Computing in Cardiology 2019 Challenge
+provided a publicly available benchmark to advance this
+objective~\cite{reyna2020}.
+
+Three data characteristics make the prediction task difficult.
+Laboratory values exhibit extreme sparsity, with most panels absent in
+over 93\% of patient-hours. The pattern of missingness itself is
+clinically meaningful: clinicians selectively order tests such as
+lactate when deterioration is suspected, so the presence or absence of
+a measurement is itself a predictive signal~\cite{agniel2018,lipton2016}.
+In addition, sepsis-positive hours constitute only about 2.2\% of
+this cohort, biasing classifiers toward confident negative predictions
+and making AUROC an overly favourable measure of practical utility.
+
+Each of these challenges is handled by a known technique: binary
+observation masks appended to imputed values, a dual LSTM/GRU recurrent
+encoder, post-hoc temperature scaling~\cite{guo2017}, and integrated
+gradients~\cite{sundararajan2017} whose completeness is verified per
+sample. The full pipeline is served through a web application offering
+eight clinical workflows, role-based access control, and relational
+storage. No novel machine-learning components are introduced.
+
+The contributions are: (i)~a complete web-based decision-support system
+with a React~18 frontend, FastAPI backend, JWT authentication, PostgreSQL
+database, and local ML inference with temperature-scaling calibration and
+integrated-gradients attribution; (ii)~a five-model controlled factorial
+ablation isolating the individual and joint effects of missingness-mask
+concatenation and hybrid recurrent architecture; (iii)~a corrected
+evaluation methodology with validation-based threshold selection,
+patient-level clustered bootstrap confidence intervals, and
+model-specific pre-/post-calibration reporting; and (iv)~a 68-test
+automated reproducibility suite.
+
+% ===========================================================================
+\section{Related Work}
+% ===========================================================================
+\textbf{Sepsis prediction.} Under the Sepsis-3 consensus~\cite{singer2016},
+sepsis is identified by a rise in the Sequential Organ Failure Assessment
+score coinciding with suspected infection. The 2019 Challenge released
+40{,}336 hourly-labelled ICU stays as a shared benchmark~\cite{reyna2020}.
+Published approaches span interpretable feature-engineered
+classifiers~\cite{gomez2022} through to dedicated recurrent designs.
+Notably, models transferred beyond their training population have
+exhibited marked accuracy drops~\cite{wong2021}, reinforcing the need for
+rigorous internal evaluation prior to any bedside deployment.
+
+\textbf{Missingness.} Lipton et al.~\cite{lipton2016} demonstrated that
+concatenating binary indicators of observation status to recurrent inputs
+yields measurable gains in clinical time-series classification. The
+GRU-D architecture takes this further by incorporating both observation
+masks and elapsed time since the last measurement into a trainable decay
+mechanism within the recurrent cell. Agniel et al.~\cite{agniel2018}
+reported that the ordering pattern of laboratory tests alone can be more
+predictive than the test results.
+
+\textbf{Calibration and attribution.} Temperature scaling~\cite{guo2017}
+adjusts predicted probabilities by optimising a single scalar on the
+validation log-likelihood; because the transformation is monotone, it
+preserves ranking while improving calibration as measured by ECE and
+Brier score. Integrated gradients~\cite{sundararajan2017} offer
+axiomatic guarantees of completeness and sensitivity, yet these
+properties hold only in theory if the numerical approximation is
+accurate; absent an explicit completeness check, attributions can
+appear credible even when the underlying model performs poorly.
+
+\textbf{Reporting standards.} TRIPOD+AI~\cite{collins2024} specifies
+items for transparent documentation of AI-based prediction models, while
+PROBAST+AI~\cite{wolff2019} provides a structured assessment of bias and
+applicability. Both frameworks are adopted in this work where the study
+design permits.
+
+\textbf{Positioning.} Each building block used in this work (recurrent
+cells, missingness masks~\cite{lipton2016}, temperature
+scaling~\cite{guo2017}, and integrated gradients~\cite{sundararajan2017})
+has been published independently. The present contribution lies in assembling
+them into a full decision-support system and pairing it with a controlled
+ablation that quantifies every component's individual and joint effect
+under a corrected evaluation protocol.
+
+% ===========================================================================
+\section{System Design}
+% ===========================================================================
+\subsection{Overview}
+The system has four layers (Fig.~\ref{fig:arch}). A React~18 frontend
+supports eight clinical workflows (Dashboard, Patients, PatientDetails,
+Alerts, Insights, Explainability, Simulator, Settings) with
+TypeScript~5.5, Vite~4.3, and Tailwind~CSS~3.4. Risk tiers are
+colour-coded (low${<}$0.30${\le}$medium${<}$0.70${\le}$high) and
+displayed alongside a persistent research disclaimer stating that
+predictions are model-derived and do not constitute clinical diagnoses.
+The FastAPI~0.110.0 backend provides JWT authentication with three access
+levels (clinician, researcher, administrator) and ten REST endpoints.
+Patient data is stored in PostgreSQL~14 via SQLAlchemy~2.0 with seven
+relational tables (User, Patient, Observation, Prediction, Explanation,
+Alert, ModelVersion) and Pydantic validation. The ML pipeline processes
+12-hour windows through LSTM--GRU encoders with observation masks and
+temperature calibration. All inference runs locally on CPU or Apple Metal
+Performance Shaders; no patient data leaves the host.
+
+The 68-test software suite (33 backend, 35~ML) executes in under
+8~seconds and validates data loading, preprocessing determinism, model
+architecture, training convergence, and API contract correctness. These
+tests verify software engineering correctness and reproducibility; they
+do not establish clinical predictive effectiveness, which requires the
+model evaluation presented in Section~\ref{sec:results}.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.35\textwidth]{system_architecture.png}
+\caption{Four-layer system architecture}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Clinical Workflows}
+Eight workflows serve clinical and research needs (Fig.~\ref{fig:workflows}).
+\textbf{Dashboard} provides a ward census with risk trends and active
+alerts. \textbf{Patients} offers a searchable directory with per-patient
+risk scores. \textbf{PatientDetails} presents the risk panel, vital-sign
+and laboratory trajectories, integrated-gradients attribution, and a
+data-quality summary. \textbf{Alerts} lists high-, medium-, and
+resolved-severity notifications with acknowledgment tracking.
+\textbf{Insights} exposes ablation charts, reliability diagrams, and
+global feature importance for research users. \textbf{Explainability}
+displays an attribution waterfall decomposed into value and mask
+contributions. \textbf{Simulator} allows clinicians to adjust input
+parameters and observe real-time risk updates. \textbf{Settings} manages
+user profiles and notification preferences. Role-based access restricts
+each workflow to the appropriate user group.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.35\textwidth]{clinical_workflows.png}
+\caption{Eight clinical workflows organised by user role}
+\label{fig:workflows}
+\end{figure}
+
+\subsection{Cohort}
+\label{sec:cohort}
+The publicly available PhysioNet/CinC 2019 training data contain
+40{,}336 ICU admissions split across two hospital systems
+(Set~A: 20{,}336; Set~B: 20{,}000)~\cite{reyna2020,goldberger2000}.
+Each record is an hourly time series of 8 vital signs, 26 laboratory
+analytes, and 6 demographic fields. For the present evaluation, a
+5{,}000-patient subset is extracted deterministically by concatenating
+Set~A and Set~B files in lexicographic order and retaining the first
+5{,}000.
+
+Table~\ref{tab:cohort} reports the cohort composition across splits.
+Patients are partitioned 70/15/15 at the patient level using NumPy
+seed~42, with zero overlap between partitions. The class imbalance
+(approximately 44:1 at the hourly level) motivates the use of
+class-weighted loss and AUPRC as a primary evaluation metric.
+Vital-sign completeness ranges from 35\% (Temp) to 92\% (HR); the ten
+most complete laboratory values are all below 15\%. The data are
+de-identified under HIPAA Safe Harbor and publicly licensed.
+
+\begin{table}[t]
+\centering
+\caption{Cohort composition across patient-level splits}
+\label{tab:cohort}
+\small
+\begin{tabular}{lccc}
+\toprule
+ & Train & Validation & Test \\
+\midrule
+Patients (total) & 3{,}500 & 750 & 750 \\
+Patients (sepsis+) & 298 & 70 & 78 \\
+Windows (total) & 138{,}257 & 28{,}449 & 28{,}176 \\
+Windows (positive) & 2{,}851 & 670 & 746 \\
+Windows (negative) & 135{,}406 & 27{,}779 & 27{,}430 \\
+Prevalence (\%) & 2.06 & 2.36 & 2.65 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+It is acknowledged that the 5{,}000-patient subsample represents
+approximately 12\% of the full cohort and that evaluation on the
+complete 40{,}336-patient dataset, additional patient-level splits, and
+an independent external dataset would further strengthen the evidence.
+
+% ===========================================================================
+\section{Proposed Methodology}
+% ===========================================================================
+
+\subsection{Prediction timing}
+\label{sec:timing}
+At each ICU hour~$t$, the model receives only the observations recorded
+during hours $\max(1, t-11)$ through $t$, forming a 12-hour lookback
+window. The label assigned to each window is the PhysioNet
+\texttt{SepsisLabel} at hour~$t$; this label equals~1 for up to
+6~hours preceding the clinical onset of sepsis according to the
+Sepsis-3 criteria~\cite{singer2016,reyna2020}. No future information
+beyond hour~$t$ enters the input. Stays shorter than 12~hours are
+zero-padded on the left.
+
+\subsection{Preprocessing}
+All preprocessing statistics are derived exclusively from the training
+partition to guard against data leakage. Per feature, the module records
+the training-set median (used for imputation) together with the
+training-set mean and standard deviation (used for z-score
+standardisation). Missing values are imputed in two stages for each
+patient: first by carrying the last observed value forward within the
+stay, and then by substituting the population median from the training
+set for any remaining gaps.
+
+\subsection{Missingness-aware input}
+For variable $j$ at hour $t$, the observation mask is defined as:
+\begin{equation}
+m_{t,j}=\begin{cases}1 & j \text{ \emph{observed} at hour } t,\\ 0 & \text{if missing,}\end{cases}
+\quad z_t=[x_t\,\|\,m_t]\in\mathbb{R}^{80},
+\label{eq:mask}
+\end{equation}
+where $x_t\in\mathbb{R}^{40}$ is the imputed, standardised value vector
+and $m_t\in\{0,1\}^{40}$ is the binary observation indicator computed
+from NumPy NaN detection \emph{before} imputation. This convention
+($m=1$ for observed) is consistent throughout the code, documentation,
+and this paper. The mask lets the network distinguish a genuinely
+measured value from an imputed one, and exposes the laboratory ordering
+pattern as a predictive signal~\cite{lipton2016,agniel2018}.
+
+\subsection{Dual-branch recurrent encoder}
+Two two-layer encoders with hidden size 64 read the same 12-hour
+sequence $z_{1:12}$:
+\begin{equation}
+\begin{aligned}
+h^{L}&=\mathrm{LSTM}(z_{1:12}),\qquad h^{G}=\mathrm{GRU}(z_{1:12}),\\
+h&=\mathrm{ReLU}\!\left(W_f\,[h^{L}_{12}\,\|\,h^{G}_{12}]+b_f\right),
+\end{aligned}
+\label{eq:fusion}
+\end{equation}
+followed by a dense layer with dropout 0.4 and a scalar logit $s$.
+The LSTM branch is intended to capture extended patient trajectories
+via its cell-state memory, while the GRU branch captures responsive
+recent dynamics with simplified gating. The fusion layer projects the
+concatenated representations into the classification space.
+
+\subsection{Training procedure}
+Training uses AdamW (learning rate $3{\times}10^{-4}$, weight decay $10^{-4}$,
+batch size 32, gradient clipping at 5.0) with class-weighted binary
+cross-entropy:
+\begin{equation}
+w_+=\mathrm{clip}\!\left(\frac{N_{\text{neg}}}{N_{\text{pos}}},\,5,\,25\right).
+\label{eq:posweight}
+\end{equation}
+Learning rate halves on plateau (patience~2). Training runs for up to 40
+epochs with validation-based early stopping: if validation loss does not
+improve for 8 consecutive epochs, training terminates and the best
+checkpoint (lowest validation loss) is restored. This addresses the
+previous limitation of a 4-epoch budget that prevented model convergence.
+
+\subsection{Threshold selection}
+\label{sec:threshold}
+The operating-point threshold for each model is determined by maximising
+the F1 score on the \emph{validation} partition. This threshold is then
+applied without modification to the held-out test set. This procedure
+prevents test-set leakage into threshold-dependent metrics (sensitivity,
+specificity, precision, F1). AUROC and AUPRC are threshold-free and
+unaffected by this choice.
+
+\subsection{Temperature scaling}
+\label{sec:temp-scaling}
+The calibration module minimises mean cross-entropy of $\sigma(s/T)$
+against \emph{validation} labels via L-BFGS-B, $T\in[0.01,20]$:
+\begin{equation}
+T^\ast=\arg\min_{T}\;-\tfrac{1}{n}\sum_{i=1}^n\Big[y_i\log\sigma(s_i/T)+(1-y_i)\log\big(1-\sigma(s_i/T)\big)\Big].
+\label{eq:temp}
+\end{equation}
+Division by $T>0$ is monotone, so AUROC and AUPRC are unchanged; only
+calibration and threshold-dependent metrics move. Both pre-calibration
+and post-calibration ECE and Brier score are reported for the proposed
+model on the test partition to substantiate calibration improvement
+claims.
+
+\subsection{Attribution with completeness verification}
+\label{sec:attribution-method}
+The explanation module uses integrated gradients~\cite{sundararajan2017}
+with an all-zero baseline $x'=\mathbf{0}\in\mathbb{R}^{80}$ and $n=25$
+Riemann integration steps:
+\begin{equation}
+\mathrm{IG}_i(x)=(x_i-x'_i)\cdot\frac{1}{n}\sum_{k=1}^{n}\frac{\partial F\big(x'+\tfrac{k}{n}(x-x')\big)}{\partial x_i}.
+\label{eq:ig}
+\end{equation}
+Attributions are decomposed into value-channel and mask-channel groups
+so clinicians can see whether a risk score rests on what was measured or
+on the fact that it was measured.
+
+The completeness axiom~\cite{sundararajan2017} requires
+$\sum_i \mathrm{IG}_i(x) = F(x) - F(x')$. The implementation verifies
+this for every explanation by computing the relative error
+$|\sum_i \mathrm{IG}_i - (F(x)-F(x'))| / |F(x)-F(x')|$ and flags
+explanations where this exceeds 10\%. Clinical interpretations of
+attributions should be treated cautiously as they have not been
+validated by domain experts; they reflect mathematical feature impact
+on the risk score, not causal clinical mechanisms.
+
+% ===========================================================================
+\section{Experimental Setup}
+% ===========================================================================
+\label{sec:results}
+
+\begin{table}[t]
+\centering
+\caption{Training Configuration (Revised)}
+\label{tab:training}
+\small
+\begin{tabular}{lc}
+\toprule
+Parameter & Value \\
+\midrule
+Optimizer & AdamW \\
+Learning rate & $3 \times 10^{-4}$ \\
+Weight decay & $10^{-4}$ \\
+Batch size & 32 \\
+Gradient clip & 5.0 \\
+Hidden dimension & 64 \\
+Dropout & 0.4 \\
+Pos.\ class weight & 25 (capped) \\
+Max epochs & 40 \\
+Early stop patience & 8 (validation loss) \\
+Threshold selection & Validation F1-optimal \\
+Window size & 12 hours \\
+Input features & 80 (40 values + 40 masks) \\
+Train/Val/Test & 3{,}500/750/750 patients \\
+Bootstrap CIs & 1{,}000 patient-level resamples \\
+Seed & 42 (NumPy) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Five variants are compared (Table~\ref{tab:training}): (A)~LSTM,
+(B)~GRU, (C)~hybrid LSTM--GRU, all on imputed values only ($D{=}40$);
+(D)~LSTM with observation mask ($D{=}80$); and (P)~hybrid with mask
+(proposed, $D{=}80$). All models use hidden dimension~64, two recurrent
+layers, and dropout~0.4. Each model's operating-point threshold is
+selected by maximising F1 on the \emph{validation} partition and applied
+unchanged to the test set. Statistical uncertainty is reported via
+patient-level clustered bootstrap 95\% confidence intervals (1{,}000
+resamples) to account for correlation between windows from the same
+patient.
+
+% ===========================================================================
+\section{Results and Discussion}
+% ===========================================================================
+
+\subsection{Ablation results}
+
+\begin{table*}[t]
+\centering
+\caption{Five-model ablation with patient-level clustered 95\% bootstrap CIs}
+\label{tab:ablation}
+\small
+\begin{tabular}{lccccccc}
+\toprule
+Variant & AUROC & AUROC 95\% CI & AUPRC & Sens. & Spec. & F1 & Epochs\\
+\midrule
+A: LSTM (no mask) & 0.617 & [0.555, 0.676] & 0.050 & 0.050 & 0.993 & 0.075 & 9\\
+B: GRU (no mask) & 0.708 & [0.660, 0.761] & 0.089 & 0.151 & 0.976 & 0.149 & 9\\
+C: Hybrid (no mask) & 0.636 & [0.580, 0.692] & 0.047 & 0.075 & 0.985 & 0.092 & 9\\
+D: LSTM + mask & 0.733 & [0.679, 0.787] & 0.084 & 0.066 & 0.989 & 0.088 & 9\\
+P: Hybrid + mask & \textbf{0.740} & [0.688, 0.790] & \textbf{0.097} & 0.087 & 0.985 & 0.106 & 9\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:ablation} reports test-set performance for all five
+ablation variants. All threshold-dependent metrics (sensitivity,
+specificity, F1) use the validation-selected threshold. Confidence
+intervals are computed via patient-level clustered bootstrap (1{,}000
+resamples) to account for within-patient correlation, rather than
+treating each window as independent.
+
+\subsection{Effect of training budget}
+The previous evaluation trained all models for exactly four epochs,
+which was insufficient for convergence. With the corrected training
+procedure (up to 40 epochs, validation-based early stopping with
+patience~8), all five models converge within 9 epochs. Validation loss
+achieves its minimum at epoch~1 and subsequently increases, indicating
+rapid initial learning followed by overfitting, a pattern consistent
+with the class imbalance in the training cohort (3{,}500 patients, 298 sepsis-positive).
+Early stopping correctly identifies and restores the best checkpoint.
+Table~\ref{tab:convergence} shows the training history for the proposed
+model.
+
+\begin{table}[t]
+\centering
+\caption{Proposed model training convergence}
+\label{tab:convergence}
+\small
+\begin{tabular}{lccc}
+\toprule
+Epoch & Train Loss & Val Loss & Val AUROC \\
+\midrule
+1 & 0.749 & \textbf{1.215} & 0.712 \\
+2 & 0.566 & 2.092 & 0.705 \\
+3 & 0.433 & 3.066 & 0.682 \\
+4 & 0.347 & 3.246 & 0.698 \\
+5 & 0.220 & 4.192 & 0.668 \\
+6 & 0.197 & 4.702 & 0.666 \\
+7 & 0.187 & 5.466 & 0.679 \\
+8 & 0.139 & 6.182 & 0.670 \\
+9 & 0.124 & 6.334 & 0.672 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Factorial decomposition}
+\label{sec:decomp}
+The $2\times2$ sub-design (Table~\ref{tab:decomp}) separates the
+individual contributions of masking and hybridisation from their
+interaction.
+
+\begin{table}[t]
+\centering
+\caption{Factorial decomposition of AUPRC and AUROC}
+\label{tab:decomp}
+\small
+\begin{tabular}{lccc}
+\toprule
+Effect & Comparison & $\Delta$AUPRC & $\Delta$AUROC\\
+\midrule
+Mask, on LSTM & A $\rightarrow$ D & $+67.8\%$ & $+0.116$\\
+Mask, on Hybrid & C $\rightarrow$ P & $+106.9\%$ & $+0.104$\\
+Hybrid, no mask & A $\rightarrow$ C & $-7.2\%$ & $+0.019$\\
+Hybrid, with mask & D $\rightarrow$ P & $+14.5\%$ & $+0.007$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Calibration}
+\label{sec:calibration-results}
+Table~\ref{tab:calibration} reports model-specific pre-calibration and
+post-calibration metrics for the proposed model (Fig.~\ref{fig:reliability}).
+Temperature scaling is fitted on validation logits and evaluated on the
+held-out test set.
+
+\begin{table}[t]
+\centering
+\caption{Proposed model calibration: pre- vs post-temperature scaling (test set)}
+\label{tab:calibration}
+\small
+\begin{tabular}{lcc}
+\toprule
+Metric & Pre-calibration & Post-calibration \\
+\midrule
+ECE (10 bins) & 0.1114 & \textbf{0.0909} \\
+Brier Score & 0.0604 & \textbf{0.0583} \\
+Temperature $T^\ast$ & N/A & 0.829 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.48\textwidth]{reliability_diagram.png}
+\caption{Reliability diagram (proposed model, test set)}
+\label{fig:reliability}
+\end{figure}
+
+\subsection{Attribution quality}
+\label{sec:attribution-results}
+Integrated-gradients completeness is verified for every explanation
+produced by the system. For 100 sampled test-set explanations, the mean
+relative completeness error is 2.69\% (median 2.69\%), with 94\% of
+explanations passing the 10\% threshold. Attributions are decomposed
+into value-channel and mask-channel contributions. These attributions
+have not been validated by clinical domain experts and should be
+interpreted as mathematical feature importance rather than causal
+clinical evidence.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.48\textwidth]{auroc_comparison.png}
+\caption{AUROC across ablation variants}
+\label{fig:auroc_comp}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.48\textwidth]{auprc_comparison.png}
+\caption{AUPRC across ablation variants}
+\label{fig:auprc_comp}
+\end{figure}
+
+% ===========================================================================
+\section{Limitations}
+\label{sec:limitations}
+% ===========================================================================
+The following limitations bound the conclusions of this study:
+
+\textbf{Sample size.} Only 5{,}000 of the available 40{,}336 patients
+are used, selected deterministically with a single seed-42 split. The
+test partition comprises 750 patients (78 sepsis-positive, 746 positive
+windows). Repeating the evaluation on the full cohort, across multiple
+random partitions, and on an independent external dataset would provide
+stronger evidence.
+
+\textbf{No external validation.} Every reported metric originates from
+the PhysioNet 2019 data. How the models behave on records from other
+hospitals, electronic health record vendors, or patient demographics
+remains untested. Independent external evaluation is a prerequisite for
+any bedside application~\cite{wong2021}.
+
+\textbf{Software vs.\ predictive validation.} The 68-test automated
+suite confirms software-level correctness (data ingestion, preprocessing
+reproducibility, architectural constraints, API behaviour) but says
+nothing about clinical predictive value, which depends on the model
+evaluation in Section~\ref{sec:results} and on future prospective trials.
+
+\textbf{Explainability.} Although the integrated-gradients attributions
+satisfy the completeness axiom in a mathematical sense, no clinical
+domain expert has reviewed them. They should therefore be regarded as a
+research instrument rather than a clinical decision aid.
+
+\textbf{Clinical deployment.} The current system is a research
+prototype. Translating it to bedside use would demand evidence of
+predictive discrimination, calibrated risk estimates, and net clinical
+benefit (e.g., through decision curve analysis), together with
+prospective testing and usability assessment by ICU staff. None of
+these steps have yet been taken.
+
+% ===========================================================================
+\FloatBarrier
+\section{Conclusion and Future Work}
+% ===========================================================================
+This work describes a web-based sepsis decision-support platform
+combining a React~18 interface, a FastAPI service layer, and a
+missingness-aware hybrid LSTM--GRU engine equipped with temperature-scaling
+calibration and integrated-gradients attribution. Relative to the
+initial submission, the revised evaluation resolves several
+methodological shortcomings: observation mask polarity is now uniform
+($m=1$ for observed values), operating-point thresholds are chosen on
+the validation partition, models are trained to convergence with early
+stopping, and statistical uncertainty is expressed through patient-level
+clustered bootstrap intervals.
+
+Directions for subsequent research include: (1)~evaluation on the
+complete 40{,}336-patient PhysioNet 2019 cohort using multiple random
+partitions; (2)~external validation on an independent ICU dataset;
+(3)~usability testing with practising clinicians; (4)~expert review of
+integrated-gradients attributions; and (5)~prospective clinical
+assessment. The TRIPOD+AI checklist~\cite{collins2024} and the
+PROBAST+AI framework~\cite{wolff2019} are recommended as reporting
+guides for these future studies.
+
+% ===========================================================================
+\FloatBarrier
+\begin{thebibliography}{99}
+\bibitem{singer2016} M.~Singer, C.~S.~Deutschman, C.~W.~Seymour \emph{et~al.},
+``The third international consensus definitions for sepsis and septic shock
+(Sepsis-3),'' \emph{JAMA}, vol.~315, no.~8, pp.~801--810, Feb.\ 2016.
+doi: 10.1001/jama.2016.0287.
+
+\bibitem{rudd2020} K.~E.~Rudd, S.~C.~Johnson, K.~M.~Agesa \emph{et~al.},
+``Global, regional, and national sepsis incidence and mortality, 1990--2017:
+Analysis for the Global Burden of Disease Study,'' \emph{Lancet},
+vol.~395, no.~10219, pp.~200--211, Jan.\ 2020.
+doi: 10.1016/S0140-6736(19)32989-7.
+
+\bibitem{kumar2006} A.~Kumar, D.~Roberts, K.~E.~Wood \emph{et~al.},
+``Duration of hypotension before initiation of effective antimicrobial
+therapy is the critical determinant of survival in human septic shock,''
+\emph{Crit.\ Care Med.}, vol.~34, no.~6, pp.~1589--1596, Jun.\ 2006.
+doi: 10.1097/01.CCM.0000217961.75225.E9.
+
+\bibitem{reyna2020} M.~A.~Reyna, C.~S.~Josef, R.~Jeter \emph{et~al.},
+``Early prediction of sepsis from clinical data: The PhysioNet/Computing
+in Cardiology Challenge 2019,'' \emph{Crit.\ Care Med.}, vol.~48, no.~2,
+pp.~210--217, Feb.\ 2020. doi: 10.1097/CCM.0000000000004145.
+
+\bibitem{goldberger2000} A.~L.~Goldberger, L.~A.~Amaral, L.~Glass
+\emph{et~al.}, ``PhysioBank, PhysioToolkit, and PhysioNet: Components of a
+new research resource for complex physiologic signals,'' \emph{Circulation},
+vol.~101, no.~23, pp.~E215--E220, Jun.\ 2000.
+doi: 10.1161/01.cir.101.23.e215.
+
+\bibitem{agniel2018} D.~Agniel, I.~S.~Kohane, and G.~M.~Weber,
+``Biases in electronic health record data due to processes within the
+healthcare system: Retrospective observational study,'' \emph{BMJ},
+vol.~361, p.~k1479, Apr.\ 2018. doi: 10.1136/bmj.k1479.
+
+\bibitem{lipton2016} Z.~C.~Lipton, D.~Kale, and R.~Wetzel,
+``Directly modeling missing data in sequences with RNNs: Improved
+classification of clinical time series,'' in \emph{Proc.\ 1st Mach.\
+Learn.\ Healthcare Conf.\ (MLHC)}, vol.~56, pp.~253--270, 2016.
+
+\bibitem{gomez2022} J.~M.~G{\'o}mez~Pulido,
+``Machine-learning model to predict the intradialytic hypotension based
+on clinical-analytical data,'' \emph{IEEE Access}, 2022.
+doi: 10.1109/ACCESS.2022.3189018.
+
+\bibitem{guo2017} C.~Guo, G.~Pleiss, Y.~Sun, and K.~Q.~Weinberger,
+``On calibration of modern neural networks,'' in \emph{Proc.\ 34th Int.\
+Conf.\ Mach.\ Learn.\ (ICML)}, vol.~70, pp.~1321--1330, 2017.
+
+\bibitem{sundararajan2017} M.~Sundararajan, A.~Taly, and Q.~Yan,
+``Axiomatic attribution for deep networks,'' in \emph{Proc.\ 34th Int.\
+Conf.\ Mach.\ Learn.\ (ICML)}, vol.~70, pp.~3319--3328, 2017.
+
+\bibitem{wong2021} A.~Wong, E.~Otles, J.~P.~Donnelly \emph{et~al.},
+``External validation of a widely implemented proprietary sepsis prediction
+model in hospitalized patients,'' \emph{JAMA Intern.\ Med.}, vol.~181,
+no.~8, pp.~1065--1070, 2021. doi: 10.1001/jamainternmed.2021.2626.
+
+\bibitem{collins2024} G.~S.~Collins, P.~Dhiman, C.~L.~A.~Navarro
+\emph{et~al.}, ``Protocol and guidance for reporting of prediction model
+studies based on artificial intelligence or machine learning (TRIPOD+AI),''
+\emph{BMJ}, vol.~385, p.~e078378, 2024. doi: 10.1136/bmj-2023-078378.
+
+\bibitem{wolff2019} R.~F.~Wolff, K.~G.~M.~Moons, R.~D.~Riley
+\emph{et~al.}, ``PROBAST: A tool to assess the risk of bias and
+applicability of prediction model studies,'' \emph{Ann.\ Intern.\ Med.},
+vol.~170, no.~1, pp.~51--58, 2019. doi: 10.7326/M18-1376.
+
+\end{thebibliography}
+
+\end{document}

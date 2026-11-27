@@ -1,0 +1,195 @@
+% =========================================================
+% APPENDICES
+% =========================================================
+
+\begin{appendices}
+
+% --- Appendix A ---
+\chapter{PhysioNet 2019 Dataset Feature List}
+\label{appendix:features}
+
+The PhysioNet/Computing in Cardiology 2019 Challenge dataset includes 40 clinical variables recorded hourly for each ICU patient. These features are organised into three categories:
+
+\begin{table}[htbp]
+  \centering
+  \caption{Vital Sign Features (8 variables)}
+  \label{tab:app_vitals}
+  \begin{tabular}{|c|l|l|l|}
+    \hline
+    \textbf{No.} & \textbf{Feature} & \textbf{Description} & \textbf{Unit} \\
+    \hline
+    1 & HR       & Heart Rate                   & bpm \\
+    \hline
+    2 & O2Sat    & Oxygen Saturation            & \% \\
+    \hline
+    3 & Temp     & Temperature                  & $^{\circ}$C \\
+    \hline
+    4 & SBP      & Systolic Blood Pressure      & mmHg \\
+    \hline
+    5 & MAP      & Mean Arterial Pressure        & mmHg \\
+    \hline
+    6 & DBP      & Diastolic Blood Pressure     & mmHg \\
+    \hline
+    7 & Resp     & Respiratory Rate             & breaths/min \\
+    \hline
+    8 & EtCO2    & End-Tidal Carbon Dioxide     & mmHg \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Laboratory Features (26 variables)}
+  \label{tab:app_labs}
+  \begin{tabular}{|c|l|l|}
+    \hline
+    \textbf{No.} & \textbf{Feature} & \textbf{Description} \\
+    \hline
+    1  & BaseExcess       & Measure of metabolic acid-base status \\
+    \hline
+    2  & HCO3             & Bicarbonate \\
+    \hline
+    3  & FiO2             & Fraction of Inspired Oxygen \\
+    \hline
+    4  & pH               & Arterial Blood pH \\
+    \hline
+    5  & PaCO2            & Partial Pressure of CO2 \\
+    \hline
+    6  & SaO2             & Arterial Oxygen Saturation \\
+    \hline
+    7  & AST              & Aspartate Aminotransferase \\
+    \hline
+    8  & BUN              & Blood Urea Nitrogen \\
+    \hline
+    9  & Alkalinephos     & Alkaline Phosphatase \\
+    \hline
+    10 & Calcium          & Serum Calcium \\
+    \hline
+    11 & Chloride         & Serum Chloride \\
+    \hline
+    12 & Creatinine       & Serum Creatinine \\
+    \hline
+    13 & Bilirubin\_direct & Direct Bilirubin \\
+    \hline
+    14 & Glucose          & Blood Glucose \\
+    \hline
+    15 & Lactate          & Serum Lactate \\
+    \hline
+    16 & Magnesium        & Serum Magnesium \\
+    \hline
+    17 & Phosphate        & Serum Phosphate \\
+    \hline
+    18 & Potassium        & Serum Potassium \\
+    \hline
+    19 & Bilirubin\_total  & Total Bilirubin \\
+    \hline
+    20 & TroponinI        & Troponin I \\
+    \hline
+    21 & Hct              & Haematocrit \\
+    \hline
+    22 & Hgb              & Haemoglobin \\
+    \hline
+    23 & PTT              & Partial Thromboplastin Time \\
+    \hline
+    24 & WBC              & White Blood Cell Count \\
+    \hline
+    25 & Fibrinogen       & Fibrinogen \\
+    \hline
+    26 & Platelets        & Platelet Count \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Demographic Features (6 variables)}
+  \label{tab:app_demographics}
+  \begin{tabular}{|c|l|l|}
+    \hline
+    \textbf{No.} & \textbf{Feature} & \textbf{Description} \\
+    \hline
+    1 & Age         & Patient age in years \\
+    \hline
+    2 & Gender      & 0 = Female, 1 = Male \\
+    \hline
+    3 & Unit1       & ICU Unit 1 indicator \\
+    \hline
+    4 & Unit2       & ICU Unit 2 indicator \\
+    \hline
+    5 & HospAdmTime & Hours between hospital and ICU admission \\
+    \hline
+    6 & ICULOS      & ICU Length of Stay in hours \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\vspace{0.5cm}
+
+The target variable \textbf{SepsisLabel} is a binary indicator (0 or 1) at each hour, where 1 indicates the onset of sepsis according to the Sepsis-3 clinical criteria.
+
+% --- Appendix B ---
+\chapter{API Endpoint Reference}
+\label{appendix:api_endpoints}
+
+The following table lists all REST API endpoints exposed by the FastAPI backend.
+
+\begin{longtable}{|l|l|p{6cm}|}
+  \hline
+  \textbf{Method} & \textbf{Path} & \textbf{Description} \\
+  \hline
+  \endfirsthead
+  \hline
+  \textbf{Method} & \textbf{Path} & \textbf{Description} \\
+  \hline
+  \endhead
+  GET  & /                          & Health status and version \\
+  \hline
+  GET  & /health                    & Environment and uptime \\
+  \hline
+  GET  & /api/info                  & System metadata and model info \\
+  \hline
+  POST & /api/auth/login            & Authenticate and receive JWT \\
+  \hline
+  POST & /api/auth/register         & Create new user account \\
+  \hline
+  GET  & /api/auth/me               & Get current user profile \\
+  \hline
+  GET  & /api/patients              & Paginated patient list \\
+  \hline
+  GET  & /api/patients/\{id\}       & Patient detail by ID or code \\
+  \hline
+  GET  & /api/patients/\{id\}/vitals      & Hourly vital trajectories \\
+  \hline
+  GET  & /api/patients/\{id\}/labs        & Hourly lab trajectories \\
+  \hline
+  GET  & /api/patients/\{id\}/risk        & Risk history timeline \\
+  \hline
+  GET  & /api/patients/\{id\}/missingness & Per-feature missingness \\
+  \hline
+  GET  & /api/patients/\{id\}/explanation & IG feature attributions \\
+  \hline
+  POST & /api/predictions/score     & Real-time inference \\
+  \hline
+  POST & /api/predictions/explain   & Real-time explanation \\
+  \hline
+  GET  & /api/predictions/model-info & Model deployment metadata \\
+  \hline
+  GET  & /api/alerts                & Filtered alert list \\
+  \hline
+  POST & /api/alerts/\{id\}/acknowledge & Mark alert acknowledged \\
+  \hline
+  POST & /api/alerts/\{id\}/resolve     & Resolve alert \\
+  \hline
+  POST & /api/alerts/send-test-email    & Test email dispatch \\
+  \hline
+  GET  & /api/alerts/email-logs         & Email audit trail \\
+  \hline
+  GET  & /api/dashboard/summary    & ICU census metrics \\
+  \hline
+  GET  & /api/analytics/dataset    & Dataset statistics \\
+  \hline
+  GET  & /api/analytics/model-performance & Ablation comparison \\
+  \hline
+\end{longtable}
+
+\end{appendices}

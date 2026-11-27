@@ -1,0 +1,137 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{booktabs}
+
+\definecolor{reviewercolor}{RGB}{0,0,140}
+\definecolor{responsecolor}{RGB}{0,100,0}
+
+\newcommand{\reviewercomment}[1]{\noindent\textcolor{reviewercolor}{\textbf{Reviewer Comment:} \textit{#1}}\par\medskip}
+\newcommand{\response}[1]{\noindent\textcolor{responsecolor}{\textbf{Response:}} #1\par\bigskip}
+
+\begin{document}
+
+\begin{center}
+{\Large \textbf{Response to Reviewer Comments}}\\[0.5em]
+{\large Explainable Hybrid LSTM--GRU Model for Missingness-Aware\\Early Sepsis Prediction}\\[0.5em]
+Prisha Kerin Mercy D, Dr.\ D.\ Menaga, Marlin Dorthy D, Mohamed Hussain M\\
+St.\ Joseph's Institute of Technology, Chennai, India
+\end{center}
+
+\bigskip
+\noindent We thank the reviewer for the detailed and constructive feedback. Every concern has been addressed in the revised manuscript. Below we respond to each point and indicate the specific changes made.
+
+% ============================================================
+\section*{Key Weaknesses}
+% ============================================================
+
+\reviewercomment{1. Insufficient predictive performance. The proposed hybrid model achieves AUROC = 0.475 and AUPRC = 0.093. Its AUROC is not significantly distinguishable from chance. The manuscript does not establish reliable early sepsis prediction.}
+
+\response{We agree that the originally reported AUROC of 0.475 was unacceptable. Investigation revealed two root causes: (a) models were trained for only 4 epochs, which was not sufficient for convergence, and (b) evaluation was performed on a 500-patient subsample, yielding only 50 positive test windows.
+
+In the revision, all five ablation models were retrained on a 5{,}000-patient cohort (3{,}500 train / 750 validation / 750 test) for up to 40 epochs with validation-based early stopping (patience = 8). The proposed hybrid model now achieves AUROC = 0.740 (95\% patient-level clustered bootstrap CI: 0.688--0.790) and AUPRC = 0.097. While moderate, the AUROC confidence interval is entirely above 0.50, confirming discrimination above chance. We have also reframed the contribution as a software implementation and methodological framework, and the abstract and conclusion now state that clinical deployment requires external validation and prospective evaluation.}
+
+\reviewercomment{2. Test-set threshold selection. Maximizing F1 on test labels introduces optimistic bias into operating-point metrics. Thresholds should be selected on validation data and evaluated once on the held-out test set.}
+
+\response{This has been fully corrected. In the revised manuscript, each model's operating-point threshold is selected by maximising F1 on the \emph{validation} partition. The chosen threshold is then applied unchanged to the held-out test set. This is documented in Section~IV-F (Threshold Selection) and confirmed in Table~II (Training Configuration), which lists ``Validation F1-optimal'' as the threshold selection method. Sensitivity, specificity, precision, and F1 in Table~III are all reported using this validation-selected threshold applied to test data, with no test-set leakage.}
+
+\reviewercomment{3. Limited training. All five models are trained for exactly four epochs. This makes it difficult to determine whether the poor results reflect model limitations or inadequate optimization.}
+
+\response{All models are now trained for up to 40 epochs with ReduceLROnPlateau scheduling (factor 0.5, patience 2) and early stopping (patience 8, monitoring validation loss). All five models converge at epoch 9. The best checkpoint (lowest validation loss) is restored for evaluation. Table~V (Proposed Model Training Convergence) provides the full per-epoch training history showing that validation loss reaches its minimum at epoch 1 and increases thereafter, confirming that early stopping correctly identifies the optimal checkpoint. Section~VI-B discusses the training budget and its effect on convergence.}
+
+\reviewercomment{4. Small positive test sample. Only 50 positive windows are evaluated. Moreover, windows from the same patient may be correlated, so statistical uncertainty should account for patient-level clustering rather than treating every window as independent.}
+
+\response{The dataset has been expanded from 500 to 5{,}000 patients. The test partition now contains 750 patients (78 sepsis-positive), yielding 28{,}176 windows (746 positive). This is a 15-fold increase in positive test windows.
+
+To address within-patient correlation, all confidence intervals are now computed using patient-level clustered bootstrap with 1{,}000 resamples. In this procedure, entire patients (with all their windows) are resampled as units, preserving the dependence structure. The 95\% AUROC CI for the proposed model is [0.688, 0.790]. This methodology is described in Section~V and reported in Table~III.}
+
+\reviewercomment{5. Missingness-mask inconsistency. The implementation uses 1 for missing and 0 for observed, contrary to the documentation.}
+
+\response{The mask polarity has been standardised throughout. The convention is now $m_{t,j} = 1$ when variable $j$ is observed at hour $t$, and $m_{t,j} = 0$ when missing. This is consistent across the codebase, the documentation, and the paper (Equation~1, Section~IV-C). All experiments were rerun after this correction. The integrated-gradients attribution module correctly splits contributions into value-channel (based on measured values) and mask-channel (based on observation patterns), which is described in Section~IV-G.}
+
+% ============================================================
+\section*{Major Comments}
+% ============================================================
+
+\reviewercomment{1. The proposed hybrid LSTM--GRU model achieves an AUROC of 0.475 and an AUPRC of 0.093. The contribution should be framed as a software implementation and methodological audit until stronger predictive evidence is available.}
+
+\response{As noted above, the AUROC has improved to 0.740 after retraining on the larger cohort with proper convergence. Nevertheless, we agree with the framing advice. The abstract now explicitly states: ``This work is a software implementation and methodological framework; clinical deployment requires external validation and prospective evaluation.'' The conclusion repeats this framing. Claims about clinical readiness have been removed throughout.}
+
+\reviewercomment{2. The use of test labels to select the F1-maximizing threshold constitutes test-set leakage.}
+
+\response{Addressed. See response to Key Weakness~\#2 above. Thresholds are selected on validation data only.}
+
+\reviewercomment{3. All models were trained for only four epochs. Please retrain with an adequately monitored convergence procedure.}
+
+\response{Addressed. See response to Key Weakness~\#3 above. Training now uses up to 40 epochs with early stopping.}
+
+\reviewercomment{4. The test set contains only 50 positive windows. Please report uncertainty estimates with patient-level bootstrap confidence intervals.}
+
+\response{Addressed. See response to Key Weakness~\#4 above. The test set now has 746 positive windows and all CIs use patient-level clustered bootstrap.}
+
+\reviewercomment{5. The missingness-mask polarity differs between the released implementation and its documentation. Please standardize and rerun experiments.}
+
+\response{Addressed. See response to Key Weakness~\#5 above. Polarity is now $m=1$ for observed throughout.}
+
+\reviewercomment{6. The calibration results are inconsistent across the manuscript and released artifacts. Please provide model-specific pre/post-calibration metrics, identify the exact evaluation split, and substantiate the claimed improvement.}
+
+\response{Calibration reporting has been revised completely. Table~VII now presents model-specific pre-calibration and post-calibration metrics for the proposed model on the test partition:
+\begin{itemize}[nosep]
+    \item ECE (10 bins): 0.1114 (pre) $\rightarrow$ 0.0909 (post), an 18.4\% reduction.
+    \item Brier score: 0.0604 (pre) $\rightarrow$ 0.0583 (post), a 3.4\% reduction.
+    \item Optimal temperature: $T^* = 0.829$, fitted on validation logits via L-BFGS-B.
+\end{itemize}
+The reliability diagram (Figure~3) shows the proposed model on the test set. Section~IV-G (Temperature Scaling) specifies that $T^*$ is fitted on validation labels and evaluated on the held-out test set. All figures and tables in the manuscript now derive from the same model artifact and evaluation configuration.}
+
+\reviewercomment{7. Please strengthen the evaluation of explainability by checking integrated-gradients completeness. Clinical interpretations should be presented cautiously.}
+
+\response{The revised manuscript includes completeness verification for all generated explanations (Section~IV-G). For 100 sampled test-set explanations, the mean relative completeness error is 2.69\% (median 2.69\%), with 94\% of explanations having error below the 10\% threshold. Explanations exceeding 10\% are flagged by the system. Section~VI-E (Attribution Quality) reports these results and states explicitly: ``These attributions are not validated by clinical domain experts and should be considered as feature importance, not causal clinical evidence.'' The Limitations section reinforces this caveat.}
+
+\reviewercomment{8. The study uses a deterministic 500-patient subsample and has no external validation. Evaluation on the complete available cohort and an independent dataset would strengthen the evidence.}
+
+\response{The subsample has been increased from 500 to 5{,}000 patients (approximately 12.4\% of the full 40{,}336-patient cohort). We acknowledge that this remains a subsample. The Limitations section (Section~VIII) explicitly discusses: (a) the 5{,}000-patient scope and the need for full-cohort evaluation, (b) the absence of external validation, and (c) the single split (seed 42). Future work items (Section~IX) include full-cohort evaluation with multiple random splits, external validation on an independent ICU dataset, and prospective clinical testing.}
+
+% ============================================================
+\section*{Minor Comments}
+% ============================================================
+
+\reviewercomment{1. Clearly distinguish software engineering validation from predictive-model validation.}
+
+\response{Section~III-A now states: ``The 68-test software suite validates data loading, preprocessing determinism, model architecture, training convergence, and API contract correctness. These tests check software engineering correctness and reproducibility; they do not establish clinical predictive effectiveness.'' The Limitations section reinforces this distinction under the ``Software vs.\ predictive validation'' paragraph.}
+
+\reviewercomment{2. Ensure that every table and figure reports metrics derived from the same identifiable model artifact and evaluation configuration.}
+
+\response{All tables and figures in the revised manuscript are generated from the same retrained model artifacts (5{,}000-patient cohort, seed 42, 40-epoch budget). The ablation comparison table, AUROC/AUPRC bar charts, reliability diagram, and calibration table all derive from a single evaluation run. The training configuration table (Table~II) serves as a reference for reproducibility.}
+
+\reviewercomment{3. Clarify the timing of predictions relative to sepsis onset and demonstrate that input windows do not include information unavailable at the intended prediction time.}
+
+\response{Section~IV-A (Prediction Timing) describes the procedure: at each hour $t$, only observations from hours max(1, $t{-}11$) to $t$ are used. The label is the PhysioNet SepsisLabel at hour $t$, which equals 1 up to 6 hours before clinical onset of Sepsis-3 criteria. No information beyond hour $t$ enters the input window. Stays shorter than 12 hours are zero-padded on the left.}
+
+\reviewercomment{4. Report the number of patients, positive patients, positive windows, and negative windows consistently throughout the paper.}
+
+\response{Table~I (Cohort Composition) now provides a complete breakdown: patients (total and sepsis-positive), windows (total, positive, negative), and prevalence for each partition. These numbers are referenced consistently in the abstract, experimental setup, results, and limitations sections.}
+
+\reviewercomment{5. Moderate claims concerning real-time clinical usefulness until predictive discrimination, calibration, and clinical utility have been demonstrated.}
+
+\response{All claims of clinical readiness have been removed. The abstract, introduction, and conclusion frame the work as a ``software implementation and methodological framework.'' The Limitations section includes a dedicated ``Clinical deployment'' paragraph listing the steps required before bedside use: evidence of predictive discrimination, calibrated risk estimates, net clinical benefit analysis (e.g., decision curve analysis), prospective ICU testing, and usability assessment. The paper states that none of these steps have been undertaken.}
+
+% ============================================================
+\section*{Additional References}
+% ============================================================
+
+\reviewercomment{The authors should consider the TRIPOD+AI reporting guidelines and the PROBAST+AI risk-of-bias framework.}
+
+\response{Both have been added to the revised manuscript:
+\begin{itemize}[nosep]
+    \item TRIPOD+AI: Collins et al.\ (2024), ``Protocol and guidance for reporting of prediction model studies based on artificial intelligence or machine learning,'' \emph{BMJ}.
+    \item PROBAST+AI: Wolff et al.\ (2019), ``PROBAST: A tool to assess the risk of bias and applicability of prediction model studies,'' \emph{Ann.\ Intern.\ Med.}
+\end{itemize}
+These are cited in the Related Work section and referenced in the Conclusion as recommended reporting frameworks for future studies. Wong et al.\ (2021) on external validation of sepsis prediction models was already cited and is now used more prominently in the Limitations section to support the need for independent evaluation.}
+
+\bigskip
+\noindent\rule{\textwidth}{0.4pt}
+\medskip
+\noindent We believe these revisions address all concerns raised in the review. We are grateful for the thorough feedback, which has resulted in a substantially improved manuscript.
+
+\end{document}

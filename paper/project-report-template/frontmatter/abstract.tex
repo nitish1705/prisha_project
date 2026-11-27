@@ -1,0 +1,28 @@
+% =========================================================
+% ABSTRACT
+% =========================================================
+% FORMAT REQUIREMENTS (MANDATORY):
+%   - Maximum ONE page
+%   - ONE paragraph only
+%   - Double line spacing
+%   - Font: Times New Roman, 14pt
+%   - Heading "ABSTRACT" centered, bold
+% =========================================================
+
+\clearpage
+\thispagestyle{plain}
+
+\begin{center}
+  \vspace*{0.5cm}
+  {\SubTitleSize\bfseries ABSTRACT\par}
+\end{center}
+
+\vspace{1cm}
+
+% --- Abstract Body (Double spacing, one paragraph) ---
+\begin{doublespace}
+\setlength{\parindent}{1.27cm}
+
+\indent Sepsis is a life-threatening organ dysfunction caused by a dysregulated host response to infection, responsible for an estimated 11 million deaths worldwide annually. Early prediction of sepsis onset from routinely charted Intensive Care Unit data can significantly improve patient survival, as every hour of delay in effective antimicrobial therapy is associated with a 7.6\% drop in survival rates. This project presents a complete clinical decision support system for early sepsis risk prediction, comprising a React 18 frontend with eight clinical workflows, a FastAPI backend with JWT authentication and PostgreSQL storage, and a missingness-aware dual-branch LSTM--GRU prediction engine. The machine learning model processes 12-hour sliding windows of 40 clinical variables from the PhysioNet/Computing in Cardiology 2019 Challenge dataset, concatenated with binary missingness masks that encode whether each measurement was observed or absent, yielding an 80-dimensional input representation. The dual-branch architecture employs parallel two-layer LSTM and GRU encoders with 48 hidden units each, whose final hidden states are concatenated and fused through a dense layer to produce a sepsis risk probability. Post-hoc probability calibration via temperature scaling improves the reliability of risk estimates, while integrated gradients attribution decomposes each prediction into value-based and missingness-based contributions, enabling clinicians to understand whether a risk score rests on what was measured or on the fact that it was measured. A five-model ablation study on 1,200 patients demonstrates that the proposed hybrid model with missingness masking achieves the highest AUROC of 0.7328 among all variants, with a Brier score of 0.0584 and a mean early warning lead time of 4.6 hours before clinical sepsis onset. The system is supported by a 68-test automated suite ensuring reproducibility across all components.
+
+\end{doublespace}

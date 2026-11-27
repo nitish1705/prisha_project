@@ -1,0 +1,35 @@
+graph TB
+    subgraph "Client Device"
+        BR["Web Browser\nChrome / Firefox / Safari"]
+    end
+
+    subgraph "Application Server"
+        subgraph "Development Environment"
+            VT["Vite Dev Server\nPort 5173\nHot Reload"]
+            UV1["Uvicorn ASGI\nPort 8000\nDebug Mode"]
+            SQ[("SQLite\nsepsis_local.db")]
+        end
+        subgraph "Production Environment"
+            NX["NGINX\nStatic Files\nReverse Proxy"]
+            UV2["Uvicorn ASGI\nPort 8000\nProduction"]
+            PG[("PostgreSQL 14\nsepsis_db\n7 Tables")]
+        end
+        ART["ML Artifacts\nbest_model.pt\ncalibrator.pkl\npreprocessor.pkl"]
+        PT["PyTorch Runtime\nCPU / Apple MPS\n< 50ms Inference"]
+    end
+
+    subgraph "External Services"
+        SM["SMTP Server\nEmail Alerts\nTLS Encrypted"]
+    end
+
+    BR -->|"HTTPS"| NX
+    BR -->|"HTTP"| VT
+    NX --> UV2
+    VT --> UV1
+    UV1 --> SQ
+    UV2 --> PG
+    UV1 --> PT
+    UV2 --> PT
+    PT --> ART
+    UV1 -.->|"Optional"| SM
+    UV2 -.->|"Optional"| SM

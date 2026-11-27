@@ -1,0 +1,236 @@
+% =========================================================
+% CHAPTER 4: SYSTEM ARCHITECTURE
+% =========================================================
+
+\chapter{SYSTEM ARCHITECTURE}
+\label{chap:system_architecture}
+
+This chapter presents the system architecture of the Explainable Hybrid LSTM--GRU Model for Missingness-Aware Early Sepsis Prediction, describing the four-layer architecture, the responsibilities of each layer, the data flow between components, and the technology stack employed at each tier.
+
+\section{SYSTEM ARCHITECTURE}
+\label{sec:system_architecture}
+
+The system follows a four-layer architecture that separates concerns across the presentation layer, application layer, machine learning pipeline layer, and data persistence layer. Each layer communicates with adjacent layers through well-defined interfaces, enabling independent development, testing, and deployment of individual components.
+
+%  BEGIN MERMAID: System Architecture 
+% graph TB
+%     subgraph "Layer 1: Presentation [React 18 + TypeScript]"
+%         L[Landing Page<br/>Live Risk Simulator]
+%         D[Dashboard<br/>ICU Census & KPIs]
+%         P[Patients<br/>Directory & Search]
+%         PD[Patient Details<br/>Vitals, Labs, Risk,<br/>XAI, Missingness]
+%         AL[Alerts<br/>Triage & Resolution]
+%         IN[Insights<br/>Ablation, Calibration,<br/>Feature Importance, Data]
+%         SI[Simulator<br/>What-If Scenarios]
+%         SE[Settings<br/>Email & Thresholds]
+%     end
+%
+%     subgraph "Layer 2: Application [FastAPI + Python]"
+%         AUTH[Auth Router<br/>JWT Login/Register]
+%         PAT[Patients Router<br/>CRUD + Trajectories]
+%         PRED[Predictions Router<br/>Score + Explain]
+%         ALRT[Alerts Router<br/>CRUD + Email]
+%         ANLY[Analytics Router<br/>Dashboard + Dataset]
+%         AS[Auth Service<br/>bcrypt + JWT]
+%         PS[Patient Service<br/>Queries + Seeding]
+%         PRS[Prediction Service<br/>Inference Pipeline]
+%         ES[Email Service<br/>SMTP + Audit]
+%     end
+%
+%     subgraph "Layer 3: ML Pipeline [PyTorch 2.x]"
+%         PRE[Preprocessor<br/>Impute + Standardise<br/>+ Missingness Mask]
+%         WIN[Windowing<br/>12-Hour Sliding<br/>Windows]
+%         MOD[Dual-Branch Model<br/>LSTM + GRU<br/>48 Hidden Units]
+%         CAL[Temperature Scaling<br/>Calibrator]
+%         XAI[Integrated Gradients<br/>Explainer]
+%     end
+%
+%     subgraph "Layer 4: Data Persistence"
+%         PG[(PostgreSQL 14<br/>7 Relational Tables)]
+%         SQ[(SQLite Fallback)]
+%         ART[Serialised Artifacts<br/>best_model.pt<br/>calibrator.pkl<br/>preprocessor.pkl]
+%     end
+%
+%     L & D & P & PD & AL & IN & SI & SE -->|REST API + JWT| AUTH & PAT & PRED & ALRT & ANLY
+%     AUTH --> AS
+%     PAT --> PS
+%     PRED --> PRS
+%     ALRT --> ES
+%     ANLY --> PS
+%     PRS --> PRE --> WIN --> MOD --> CAL
+%     PRS --> XAI
+%     AS & PS --> PG
+%     AS & PS -.-> SQ
+%     MOD & CAL & PRE --> ART
+%  END MERMAID 
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{figures/system_architecture}
+  \caption{Four-Layer System Architecture of the Sepsis Prediction System}
+  \label{fig:system_arch}
+\end{figure}
+
+The system architecture is illustrated in \figref{fig:system_arch}. The four layers work together to deliver end-to-end clinical decision support: the presentation layer renders interactive clinical workflows, the application layer orchestrates business logic and routing, the ML pipeline layer processes temporal clinical data to produce calibrated predictions with explanations, and the data persistence layer stores patient records, predictions, and serialised model artefacts.
+
+\section{ARCHITECTURE DESCRIPTION}
+\label{sec:architecture_description}
+
+\subsection{Presentation Layer}
+\label{subsec:presentation_layer}
+
+The presentation layer is implemented as a single-page application using React 18.2 with TypeScript 5.2 and Vite 5.1 as the build tool. The application provides eight clinical workflows organised by user role:
+
+\begin{table}[htbp]
+  \centering
+  \caption{Clinical Workflows by User Role}
+  \label{tab:workflows}
+  \begin{tabular}{|c|l|l|p{6cm}|}
+    \hline
+    \textbf{S.No} & \textbf{Workflow} & \textbf{Role} & \textbf{Functionality} \\
+    \hline
+    1 & Dashboard   & Clinician   & Ward census with risk trends, KPI cards, and active alerts \\
+    \hline
+    2 & Patients    & Clinician   & Searchable patient directory with risk scores and sorting \\
+    \hline
+    3 & PatientDetails & Clinician & Vital-sign trajectories, lab trajectories, risk history, integrated gradients attribution, and missingness diagnostics \\
+    \hline
+    4 & Alerts      & Clinician   & Severity-based notifications with acknowledge and resolve actions \\
+    \hline
+    5 & Insights    & Researcher  & Five-model ablation analytics, reliability diagrams, global feature importance, and dataset statistics \\
+    \hline
+    6 & Explainability & Researcher & Attribution waterfall decomposed into value and missingness contributions \\
+    \hline
+    7 & Simulator   & All Roles   & What-if scenario exploration with real-time risk scoring \\
+    \hline
+    8 & Settings    & Administrator & User profiles, email notification configuration, and alert thresholds \\
+    \hline
+  \end{tabular}
+\end{table}
+
+The frontend communicates with the backend exclusively through REST API calls using the native Fetch API with JWT Bearer token authentication. Data visualisations are rendered using Recharts 2.12 for interactive line charts, area charts, and bar charts. The visual design uses a warm teal and sand colour palette implemented through Tailwind CSS 3.4 with a custom brand colour configuration. Risk levels are colour-coded using semantic risk colours: emerald for LOW, amber for MEDIUM, and rose for HIGH.
+
+\subsection{Application Layer}
+\label{subsec:application_layer}
+
+The application layer is built on FastAPI 0.110 running on Uvicorn as an ASGI server. It provides a RESTful API with the following endpoint groups:
+
+\begin{table}[htbp]
+  \centering
+  \caption{REST API Endpoint Groups}
+  \label{tab:api_endpoints}
+  \begin{tabular}{|l|c|p{7cm}|}
+    \hline
+    \textbf{Endpoint Group} & \textbf{Count} & \textbf{Operations} \\
+    \hline
+    Authentication (/api/auth) & 3 & Login, register, get current user \\
+    \hline
+    Patients (/api/patients) & 7 & List, detail, vitals trajectory, labs trajectory, risk history, missingness diagnostics, feature explanation \\
+    \hline
+    Predictions (/api/predictions) & 3 & Real-time scoring, real-time explanation, model info \\
+    \hline
+    Alerts (/api/alerts) & 5 & List, acknowledge, resolve, test email, email audit log \\
+    \hline
+    Analytics (/api/analytics) & 2 & Dataset statistics, model performance comparison \\
+    \hline
+    Dashboard (/api/dashboard) & 1 & ICU census summary \\
+    \hline
+  \end{tabular}
+\end{table}
+
+Authentication is implemented using JSON Web Tokens (JWT) with HS256 signing, bcrypt password hashing with automatic salting, and role-based access control supporting three roles: clinician, researcher, and administrator. Tokens expire after 480 minutes (8 hours) and contain the user's ID, role, and name as claims. The API uses Pydantic 2.6 for request and response validation with over 20 schema definitions covering all data transfer objects.
+
+\subsection{Machine Learning Pipeline Layer}
+\label{subsec:ml_pipeline_layer}
+
+The machine learning pipeline processes clinical time-series data through five sequential stages:
+
+\begin{enumerate}
+  \item \textbf{Preprocessing:} The \texttt{Sepsis\-Preprocessor} class applies two-stage imputation (patient-level forward-fill followed by training-set median fill), z-score standardisation using training-set statistics, and binary missingness mask generation. For each feature $j$ at time $t$, the mask value $m_{t,j} = 1$ if the measurement is missing and $m_{t,j} = 0$ if observed. The imputed feature vector $\mathbf{x}_t \in \mathbb{R}^{40}$ is concatenated with the mask $\mathbf{m}_t \in \mathbb{R}^{40}$ to produce the input $\mathbf{z}_t = [\mathbf{x}_t \| \mathbf{m}_t] \in \mathbb{R}^{80}$.
+
+  \item \textbf{Windowing:} The \texttt{Sepsis\-Window\-Dataset} creates 12-hour sliding windows with stride 1 and left-padding with zeros for early ICU hours, yielding tensors of shape $(12, 80)$ for each prediction time point.
+
+  \item \textbf{Dual-Branch Inference:} The \texttt{HybridLSTMGRU} model passes the window through parallel two-layer LSTM and GRU encoders with 48 hidden units each, concatenates the final hidden states $[\mathbf{h}^L_{12} \| \mathbf{h}^G_{12}]$, and fuses them through a dense layer with ReLU activation and 0.3 dropout to produce a scalar logit.
+
+  \item \textbf{Calibration:} The \texttt{Temperature\-Scaling\-Calibrator} divides the raw logit by a learned temperature parameter $T^*$ optimised on validation data, producing a calibrated probability $p = \sigma(s / T^*)$ that better reflects the true event rate.
+
+  \item \textbf{Attribution:} The \texttt{SepsisExplainer} computes integrated gradients with 20 interpolation steps from a zero baseline, separating attributions into value contributions (from dimensions 1--40) and missingness contributions (from dimensions 41--80) to explain each prediction.
+\end{enumerate}
+
+All inference runs locally on CPU or Apple Metal Performance Shaders with latency below 50 milliseconds on Apple Silicon hardware. No patient data leaves the deployment host.
+
+\subsection{Data Persistence Layer}
+\label{subsec:data_layer}
+
+The data persistence layer uses a dual-database strategy: PostgreSQL 14 as the primary production database and SQLite as an automatic development fallback. The database connection is tested at startup with a 2-second timeout, falling back to SQLite if PostgreSQL is unreachable. Seven relational tables store all application data:
+
+\begin{table}[htbp]
+  \centering
+  \caption{Database Schema Overview}
+  \label{tab:database_schema}
+  \begin{tabular}{|l|c|p{7cm}|}
+    \hline
+    \textbf{Table} & \textbf{Key Fields} & \textbf{Purpose} \\
+    \hline
+    users & 6 & Authentication credentials, roles (clinician/researcher/admin) \\
+    \hline
+    patients & 12 & Demographics, ICU stay, current and calibrated risk scores \\
+    \hline
+    observations & 7 & Hourly vitals (JSON), labs (JSON), missingness masks (JSON), sepsis label \\
+    \hline
+    predictions & 8 & Raw and calibrated probabilities, risk level, window boundaries, model version \\
+    \hline
+    explanations & 7 & Feature-level attributions with contribution, direction, and rank \\
+    \hline
+    alerts & 9 & Severity, risk score, message, status (active/acknowledged/resolved) \\
+    \hline
+    model\_versions & 6 & Architecture metadata, performance metrics, active status \\
+    \hline
+  \end{tabular}
+\end{table}
+
+The object-relational mapping is handled by SQLAlchemy 2.0 with a declarative base pattern. Cascade delete rules ensure that removing a patient automatically removes all associated observations, predictions, and alerts. The serialised ML artefacts~ \texttt{best\_model.pt} (PyTorch model state dictionary), \texttt{calibrator.pkl} (fitted temperature scaling parameter), and \texttt{pre\-processor.pkl} (fitted imputation medians and standardisation statistics)~ are loaded into memory at application startup for low-latency inference.
+
+\subsection{Technology Stack Summary}
+\label{subsec:tech_stack}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Complete Technology Stack}
+  \label{tab:tech_stack}
+  \begin{tabular}{|l|l|l|}
+    \hline
+    \textbf{Layer} & \textbf{Technology} & \textbf{Version} \\
+    \hline
+    Frontend Framework & React & 18.2 \\
+    \hline
+    Language (Frontend) & TypeScript & 5.2 \\
+    \hline
+    Build Tool & Vite & 5.1 \\
+    \hline
+    Styling & Tailwind CSS & 3.4 \\
+    \hline
+    Charts & Recharts & 2.12 \\
+    \hline
+    Backend Framework & FastAPI & 0.110 \\
+    \hline
+    Language (Backend) & Python & 3.12 \\
+    \hline
+    ASGI Server & Uvicorn & 0.28 \\
+    \hline
+    ORM & SQLAlchemy & 2.0 \\
+    \hline
+    Validation & Pydantic & 2.6 \\
+    \hline
+    Deep Learning & PyTorch & 2.2 \\
+    \hline
+    Database (Production) & PostgreSQL & 14 \\
+    \hline
+    Database (Development) & SQLite & 3 \\
+    \hline
+    Authentication & JWT (HS256) & -- \\
+    \hline
+    Password Hashing & bcrypt & 4.0 \\
+    \hline
+  \end{tabular}
+\end{table}
