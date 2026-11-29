@@ -7,6 +7,7 @@ Implements:
 - Ablation study execution across all 5 models
 """
 
+import argparse
 import os
 import sys
 import json
@@ -294,7 +295,7 @@ def run_ablation_experiments(
 
     # Save dataset statistics
     dataset_stats = {
-        "total_patients": max_patients,
+        "total_patients": len(all_files),
         "train_patients": n_train_patients,
         "val_patients": n_val_patients,
         "test_patients": n_test_patients,
@@ -312,4 +313,10 @@ def run_ablation_experiments(
     return ablation_results
 
 if __name__ == "__main__":
-    run_ablation_experiments(max_patients=5000, max_epochs=40, patience=8)
+    parser = argparse.ArgumentParser(description="Train and evaluate the five sepsis models.")
+    parser.add_argument("--raw-dir", default=DEFAULT_RAW_ROOT)
+    parser.add_argument("--artifacts-dir", default="artifacts")
+    parser.add_argument("--max-patients", type=int, default=5000, help="Use 0 for both complete cohorts.")
+    parser.add_argument("--max-epochs", type=int, default=40)
+    parser.add_argument("--patience", type=int, default=8)
+    run_ablation_experiments(**vars(parser.parse_args()))

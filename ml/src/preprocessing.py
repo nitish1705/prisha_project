@@ -21,6 +21,7 @@ import pandas as pd
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
 from ml.src.dataset_loader import (
+    DEFAULT_RAW_ROOT,
     ALL_CLINICAL_FEATURES,
     VITAL_SIGNS,
     LAB_VARIABLES,
@@ -201,7 +202,7 @@ def split_patient_cohorts(
 
 def build_and_save_preprocessor(
     max_patients: int = 500,
-    raw_dir: str = "/Users/prishakerinmercyd/Downloads/archive-3",
+    raw_dir: str = DEFAULT_RAW_ROOT,
     output_path: str = "artifacts/preprocessor.pkl"
 ) -> SepsisPreprocessor:
     """

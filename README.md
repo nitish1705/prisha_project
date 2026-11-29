@@ -218,13 +218,13 @@ sepsis/
 │   │   ├── preprocessing.py        # Zero-leakage imputer & binary mask generator
 │   │   ├── windows.py              # 12-hour sliding window tensor datasets
 │   │   ├── models.py               # LSTM, GRU, and Hybrid PyTorch architectures
-│   │   ├── train_evaluate.py       # Weighted BCE training & evaluation engine
+│   │   ├── train.py                # Training and evaluation entry point
 │   │   ├── calibration.py          # Post-hoc Temperature Scaling (T=0.7854)
 │   │   └── explain.py              # Path-Integrated Gradients XAI engine
 │   └── tests/                      # ML Unit tests (28 tests)
 │
 ├── artifacts/                      # Serialized Checkpoints & Benchmarks
-│   ├── best_model.pt               # Trained PyTorch state dict (dim=48, 2 layers)
+│   ├── best_model.pt               # Bundled PyTorch state dict (dim=64, 2 layers)
 │   ├── preprocessor.pkl            # Fitted feature statistics & normalizers
 │   ├── calibrator.pkl              # Fitted Temperature Scaling parameters
 │   ├── ablation_comparison.json    # 5-model evaluation metrics
@@ -235,52 +235,89 @@ sepsis/
 
 ---
 
-## 7. Quickstart & Installation Guide
+## 7. Run the app and retrain the models
 
-### Prerequisites
-* Python 3.12+
-* Node.js 18+ and npm
-* SQLite (default built-in) or PostgreSQL
+### What comes with the repository
 
-### 1. Backend Setup
+GitHub includes the FastAPI backend, React frontend, ML training and calibration code, tests, dependency manifests, and the pretrained model, fitted preprocessor, and calibrator in `artifacts/`. You can run the demo immediately after installing dependencies. The backend creates a local SQLite database, seeds demo accounts, and uses synthetic patient data when the PhysioNet files are absent. Download the raw dataset separately for retraining.
+
+### Clone and install
+
+Install Git, Python 3.12 or 3.13, and Node.js 22 with npm. Run commands from the repository root unless the command changes directories.
+
 ```bash
-# Clone the repository
-cd sepsis
-
-# Create and activate Python virtual environment
-python3.12 -m venv .venv
+git clone https://github.com/nitish1705/prisha_project.git
+cd prisha_project
+python3 -m venv .venv
 source .venv/bin/activate
-
-# Install dependencies
-pip install --upgrade pip
-pip install -r requirements.txt
-pip install email-validator httpx
-
-# Run database migrations and start FastAPI server
-uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
+python -m pip install -r requirements.txt
 ```
-* Interactive API Documentation (Swagger / OpenAPI): **http://localhost:8000/docs**
-* System Info Endpoint: **http://localhost:8000/api/info**
 
-### 2. Frontend Setup
+On Windows PowerShell, use `py -3.13 -m venv .venv` followed by `.\.venv\Scripts\Activate.ps1` for the virtual environment steps.
+
+### Start the backend
+
+From the repository root with the virtual environment active:
+
 ```bash
-# Navigate to frontend directory
-cd frontend
-
-# Install dependencies
-npm install
-
-# Start Vite development server
-npm run dev
+python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 ```
-* Clinical Dashboard UI: **http://localhost:5173**
 
-### 3. Demo User Accounts (Pre-Seeded)
+Open [API docs](http://localhost:8000/docs), [health check](http://localhost:8000/health), or [model status](http://localhost:8000/api/predictions/model-info). The model status should report `"status": "ready"`.
+
+### Start the frontend
+
+Leave the backend running. In a second terminal, start from the repository root:
+
+```bash
+cd frontend
+npm ci
+npm run dev -- --host 127.0.0.1 --strictPort
+```
+
+Open [the dashboard](http://localhost:3000) and sign in with one of the local demo accounts below.
+
 | Role | Email | Password | Access Rights |
 | :--- | :--- | :--- | :--- |
 | **ICU Clinician** | `clinician@sepsis.org` | `Clinician123!` | Patient telemetry, alert acknowledgement & resolution, bedside simulation |
 | **AI Researcher** | `researcher@sepsis.org` | `Research123!` | Model ablations, ECE calibration curves, XAI attributions, dataset analytics |
 | **System Admin** | `admin@sepsis.org` | `Admin123!` | Triage threshold tuning, system telemetry, audit governance |
+
+### Retrain the models
+
+1. Download the full training archive from [PhysioNet/CinC Challenge 2019](https://physionet.org/content/challenge-2019/1.0.0/#data-description). Extract both cohorts into `ml/data/raw/`. Each cohort directory should contain its `.psv` files directly or inside a second folder of the same name.
+
+   ```text
+   ml/data/raw/
+   ├── training_setA/    # Set A .psv files
+   └── training_setB/    # Set B .psv files
+   ```
+
+2. Activate the same Python environment and run training followed by calibration from the repository root.
+
+   ```bash
+   source .venv/bin/activate
+   python -m ml.src.train --raw-dir ml/data/raw --artifacts-dir ml/data/processed/retrained --max-patients 5000 --max-epochs 40 --patience 8
+   python -m ml.src.calibration --raw-dir ml/data/raw --artifacts-dir ml/data/processed/retrained --max-patients 5000
+   ```
+
+   Training fits and evaluates the five model variants. It saves the checkpoints, preprocessor, evaluation metrics, and plots under `ml/data/processed/retrained/`. Calibration saves `calibrator.pkl` and a reliability plot in the same directory. Use the same raw directory and patient limit for both commands so calibration recreates the original patient-level split. The 5,000-patient limit takes the first 5,000 sorted files from Set A. Use `--max-patients 0` in both commands to use all records from both cohorts. The full cohort requires more memory and time.
+
+3. To use the retrained model for scoring, copy the environment template if you haven't already.
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Set these three values in the root `.env` file, then restart the backend and reopen its model status page.
+
+   ```dotenv
+   MODEL_PATH=ml/data/processed/retrained/best_model.pt
+   PREPROCESSOR_PATH=ml/data/processed/retrained/preprocessor.pkl
+   CALIBRATION_PATH=ml/data/processed/retrained/calibrator.pkl
+   ```
+
+   The dashboard's benchmark charts use the bundled results in `artifacts/`. To inspect the new run's metrics, open `ml/data/processed/retrained/ablation_comparison.json`.
 
 ---
 

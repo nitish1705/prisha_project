@@ -27,7 +27,7 @@ npm --version
 ## 2. Clone and enter the project
 
 ```bash
-cd /path/to/sepsis
+cd /path/to/prisha_project
 ```
 
 ## 3. Create a Python environment
@@ -52,7 +52,7 @@ This installs the backend and ML requirements from the repo root.
 
 ```bash
 cd frontend
-npm install
+npm ci
 cd ..
 ```
 
@@ -73,7 +73,7 @@ ENVIRONMENT=development
 DEBUG=True
 APP_PORT=8000
 APP_HOST=0.0.0.0
-CORS_ORIGINS=http://localhost:5173,http://localhost:3000
+CORS_ORIGINS=http://localhost:3000
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/sepsis_db
 # fallback is automatic in code to sqlite:///./sepsis_local.db
 VITE_API_BASE_URL=http://localhost:8000/api
@@ -106,20 +106,20 @@ The project seeds default users and demo patient data automatically when the app
 Open a second terminal and run:
 
 ```bash
-cd /path/to/sepsis/frontend
+cd /path/to/prisha_project/frontend
 npm run dev
 ```
 
 This runs Vite on the default frontend port:
 
-- App UI: http://localhost:5173
+- App UI: http://localhost:3000
 
 ## 9. Open the app in the browser
 
 Visit:
 
 ```text
-http://localhost:5173
+http://localhost:3000
 ```
 
 ## 10. Default demo login accounts
@@ -204,7 +204,7 @@ Reinstall dependencies:
 
 ```bash
 pip install -r requirements.txt
-cd frontend && npm install
+cd frontend && npm ci
 ```
 
 ## 14. Full local run summary
@@ -212,14 +212,14 @@ cd frontend && npm install
 Use this sequence for a complete startup:
 
 ```bash
-cd /path/to/sepsis
+cd /path/to/prisha_project
 python3 -m venv .venv
 source .venv/bin/activate
 pip install --upgrade pip
 pip install -r requirements.txt
 cp .env.example .env
 cd frontend
-npm install
+npm ci
 cd ..
 uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
@@ -227,11 +227,11 @@ uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
 Then, in a second terminal:
 
 ```bash
-cd /path/to/sepsis/frontend
+cd /path/to/prisha_project/frontend
 npm run dev
 ```
 
-Open: http://localhost:5173
+Open: http://localhost:3000
 
 ## 15. Production-style frontend check
 

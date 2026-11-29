@@ -8,6 +8,7 @@ Implements:
 - Calibrator persistence (calibrator.pkl)
 """
 
+import argparse
 import os
 import sys
 import joblib
@@ -22,6 +23,7 @@ import matplotlib.pyplot as plt
 # Ensure project root is on sys.path for direct execution
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
+from ml.src.dataset_loader import DEFAULT_RAW_ROOT
 from ml.src.evaluate import compute_expected_calibration_error
 
 class TemperatureScalingCalibrator:
@@ -271,7 +273,7 @@ def calibrate_and_save_artifacts(
 def fit_production_calibrator(
     max_patients: int = 150,
     artifacts_dir: str = "artifacts",
-    raw_dir: str = "/Users/prishakerinmercyd/Downloads/archive-3"
+    raw_dir: str = DEFAULT_RAW_ROOT
 ) -> Dict[str, Any]:
     """
     Loads best_model.pt and fits Temperature Scaling strictly on validation data.
@@ -323,5 +325,9 @@ def fit_production_calibrator(
     return summary
 
 if __name__ == "__main__":
-    fit_production_calibrator()
+    parser = argparse.ArgumentParser(description="Fit the sepsis model calibrator on its validation split.")
+    parser.add_argument("--raw-dir", default=DEFAULT_RAW_ROOT)
+    parser.add_argument("--artifacts-dir", default="artifacts")
+    parser.add_argument("--max-patients", type=int, default=5000, help="Match the training run's patient limit.")
+    fit_production_calibrator(**vars(parser.parse_args()))
 

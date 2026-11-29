@@ -40,19 +40,19 @@ class SepsisPredictionService:
 
     def load_artifacts(self) -> None:
         """Loads trained model weights, preprocessor, and calibration parameters."""
-        artifacts_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../artifacts"))
-        prep_path = os.path.join(artifacts_dir, "preprocessor.pkl")
-        model_path = os.path.join(artifacts_dir, "best_model.pt")
-        cal_path = os.path.join(artifacts_dir, "calibrator.pkl")
+        prep_path = settings.PREPROCESSOR_PATH
+        model_path = settings.MODEL_PATH
+        cal_path = settings.CALIBRATION_PATH
 
         try:
             if os.path.isfile(prep_path):
                 self.preprocessor = SepsisPreprocessor.load(prep_path)
             
             if os.path.isfile(model_path):
-                # Build proposed hybrid architecture with hidden_dim=48 matching checkpoint
-                self.model, _ = build_model("proposed", hidden_dim=48, num_layers=2)
-                self.model.load_state_dict(torch.load(model_path, map_location=self.device))
+                state_dict = torch.load(model_path, map_location=self.device)
+                hidden_dim = state_dict["lstm_branch.weight_hh_l0"].shape[1]
+                self.model, _ = build_model("proposed", hidden_dim=hidden_dim, num_layers=2)
+                self.model.load_state_dict(state_dict)
                 self.model.eval()
 
             if os.path.isfile(cal_path):

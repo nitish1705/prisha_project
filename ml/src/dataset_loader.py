@@ -31,7 +31,7 @@ TARGET_VARIABLE = "SepsisLabel"
 ALL_CLINICAL_FEATURES = VITAL_SIGNS + LAB_VARIABLES + DEMOGRAPHIC_VARIABLES
 ALL_EXPECTED_COLUMNS = ALL_CLINICAL_FEATURES + [TARGET_VARIABLE]
 
-DEFAULT_RAW_ROOT = "/tmp/physionet_data"
+DEFAULT_RAW_ROOT = "ml/data/raw"
 
 def get_cohort_directories(root_dir: str = DEFAULT_RAW_ROOT) -> Dict[str, str]:
     """Resolves and validates paths to Set A and Set B directories."""
@@ -96,7 +96,7 @@ def list_patient_files(
     Discovers all patient PSV files deterministically.
     
     Args:
-        root_dir: Base directory where archive-3 resides.
+        root_dir: Base directory containing both PhysioNet cohort folders.
         cohort: 'SetA', 'SetB', or 'all'.
         max_patients: Optional limit on the number of returned files.
     

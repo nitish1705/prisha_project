@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     DEVICE: str = "cpu"
 
     # Dataset path
-    DATASET_PATH: str = "/Users/prishakerinmercyd/Downloads/archive-3"
+    DATASET_PATH: str = "ml/data/raw"
 
     # Email Alert Trigger Configuration
     SMTP_HOST: Optional[str] = None

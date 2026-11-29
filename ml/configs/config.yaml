@@ -8,9 +8,9 @@ project:
   random_seed: 42
 
 dataset:
-  raw_path_source: "/Users/prishakerinmercyd/Downloads/archive-3"
-  raw_set_a: "/Users/prishakerinmercyd/Downloads/archive-3/training_setA/training_setA"
-  raw_set_b: "/Users/prishakerinmercyd/Downloads/archive-3/training_setB/training_setB"
+  raw_path_source: "ml/data/raw"
+  raw_set_a: "ml/data/raw/training_setA"
+  raw_set_b: "ml/data/raw/training_setB"
   processed_dir: "ml/data/processed"
   train_split: 0.70
   val_split: 0.15
