@@ -1,0 +1,617 @@
+{
+  "baseline_a": {
+    "name": "baseline_a",
+    "description": "Baseline A: Imputation -> LSTM",
+    "requires_missingness_mask": false,
+    "test_metrics": {
+      "accuracy": 0.9677,
+      "auroc": 0.6168,
+      "auprc": 0.0503,
+      "f1_score": 0.0751,
+      "sensitivity": 0.0496,
+      "specificity": 0.9926,
+      "precision": 0.1548,
+      "brier_score": 0.057,
+      "ece": 0.0833,
+      "physionet_utility_score": 0.0428,
+      "early_warning_lead_time": {
+        "mean_lead_hours": 4.39,
+        "median_lead_hours": 4.34,
+        "min_lead_hours": 2.5,
+        "max_lead_hours": 6.0
+      },
+      "confidence_intervals_95": {
+        "auroc_ci_95": [
+          0.5547,
+          0.676
+        ],
+        "auprc_ci_95": [
+          0.0362,
+          0.0761
+        ],
+        "sensitivity_ci_95": [
+          0.0093,
+          0.099
+        ],
+        "specificity_ci_95": [
+          0.9843,
+          0.9989
+        ],
+        "f1_ci_95": [
+          0.0158,
+          0.1399
+        ],
+        "bootstrap_method": "patient_level_cluster",
+        "n_bootstraps": 1000
+      },
+      "threshold_used": 0.8101,
+      "confusion_matrix": {
+        "true_negatives": 27228,
+        "false_positives": 202,
+        "false_negatives": 709,
+        "true_positives": 37
+      }
+    },
+    "val_threshold": 0.8101,
+    "val_f1_at_threshold": 0.1719,
+    "epochs_trained": 9,
+    "best_val_loss": 1.6497,
+    "training_history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.7802,
+        "val_loss": 1.6497,
+        "val_auroc": 0.6283,
+        "val_auprc": 0.0747
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.6251,
+        "val_loss": 2.1478,
+        "val_auroc": 0.6617,
+        "val_auprc": 0.0571
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.5039,
+        "val_loss": 2.7409,
+        "val_auroc": 0.6457,
+        "val_auprc": 0.0516
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.3973,
+        "val_loss": 3.4049,
+        "val_auroc": 0.6484,
+        "val_auprc": 0.0557
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.2929,
+        "val_loss": 4.4432,
+        "val_auroc": 0.6463,
+        "val_auprc": 0.0573
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.2663,
+        "val_loss": 4.9749,
+        "val_auroc": 0.6467,
+        "val_auprc": 0.0598
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.2601,
+        "val_loss": 5.0911,
+        "val_auroc": 0.6416,
+        "val_auprc": 0.0622
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.2039,
+        "val_loss": 5.7588,
+        "val_auroc": 0.6435,
+        "val_auprc": 0.0647
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.1913,
+        "val_loss": 5.7974,
+        "val_auroc": 0.6505,
+        "val_auprc": 0.0629
+      }
+    ]
+  },
+  "baseline_b": {
+    "name": "baseline_b",
+    "description": "Baseline B: Imputation -> GRU",
+    "requires_missingness_mask": false,
+    "test_metrics": {
+      "accuracy": 0.9541,
+      "auroc": 0.7084,
+      "auprc": 0.0891,
+      "f1_score": 0.1489,
+      "sensitivity": 0.1515,
+      "specificity": 0.976,
+      "precision": 0.1464,
+      "brier_score": 0.0773,
+      "ece": 0.1567,
+      "physionet_utility_score": 0.1294,
+      "early_warning_lead_time": {
+        "mean_lead_hours": 4.45,
+        "median_lead_hours": 4.47,
+        "min_lead_hours": 1.72,
+        "max_lead_hours": 6.0
+      },
+      "confidence_intervals_95": {
+        "auroc_ci_95": [
+          0.66,
+          0.7614
+        ],
+        "auprc_ci_95": [
+          0.0689,
+          0.1346
+        ],
+        "sensitivity_ci_95": [
+          0.0731,
+          0.228
+        ],
+        "specificity_ci_95": [
+          0.9581,
+          0.9916
+        ],
+        "f1_ci_95": [
+          0.0974,
+          0.195
+        ],
+        "bootstrap_method": "patient_level_cluster",
+        "n_bootstraps": 1000
+      },
+      "threshold_used": 0.7257,
+      "confusion_matrix": {
+        "true_negatives": 26771,
+        "false_positives": 659,
+        "false_negatives": 633,
+        "true_positives": 113
+      }
+    },
+    "val_threshold": 0.7257,
+    "val_f1_at_threshold": 0.1829,
+    "epochs_trained": 9,
+    "best_val_loss": 1.0794,
+    "training_history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.8058,
+        "val_loss": 1.0794,
+        "val_auroc": 0.7085,
+        "val_auprc": 0.1073
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.721,
+        "val_loss": 1.474,
+        "val_auroc": 0.7067,
+        "val_auprc": 0.0661
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.6419,
+        "val_loss": 1.9019,
+        "val_auroc": 0.7079,
+        "val_auprc": 0.0643
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.5494,
+        "val_loss": 2.3813,
+        "val_auroc": 0.6952,
+        "val_auprc": 0.0573
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.4344,
+        "val_loss": 2.7943,
+        "val_auroc": 0.6697,
+        "val_auprc": 0.0555
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.398,
+        "val_loss": 3.1648,
+        "val_auroc": 0.6682,
+        "val_auprc": 0.0536
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.371,
+        "val_loss": 3.4069,
+        "val_auroc": 0.6553,
+        "val_auprc": 0.0467
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.3205,
+        "val_loss": 3.9134,
+        "val_auroc": 0.6588,
+        "val_auprc": 0.0479
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.313,
+        "val_loss": 3.8986,
+        "val_auroc": 0.6616,
+        "val_auprc": 0.047
+      }
+    ]
+  },
+  "baseline_c": {
+    "name": "baseline_c",
+    "description": "Baseline C: Imputation -> LSTM + GRU (Hybrid)",
+    "requires_missingness_mask": false,
+    "test_metrics": {
+      "accuracy": 0.9607,
+      "auroc": 0.6362,
+      "auprc": 0.0467,
+      "f1_score": 0.092,
+      "sensitivity": 0.0751,
+      "specificity": 0.9848,
+      "precision": 0.1186,
+      "brier_score": 0.0686,
+      "ece": 0.1109,
+      "physionet_utility_score": 0.0611,
+      "early_warning_lead_time": {
+        "mean_lead_hours": 4.39,
+        "median_lead_hours": 4.35,
+        "min_lead_hours": 2.44,
+        "max_lead_hours": 6.0
+      },
+      "confidence_intervals_95": {
+        "auroc_ci_95": [
+          0.5797,
+          0.6919
+        ],
+        "auprc_ci_95": [
+          0.0338,
+          0.0652
+        ],
+        "sensitivity_ci_95": [
+          0.0243,
+          0.1347
+        ],
+        "specificity_ci_95": [
+          0.973,
+          0.9931
+        ],
+        "f1_ci_95": [
+          0.0353,
+          0.1439
+        ],
+        "bootstrap_method": "patient_level_cluster",
+        "n_bootstraps": 1000
+      },
+      "threshold_used": 0.7964,
+      "confusion_matrix": {
+        "true_negatives": 27014,
+        "false_positives": 416,
+        "false_negatives": 690,
+        "true_positives": 56
+      }
+    },
+    "val_threshold": 0.7964,
+    "val_f1_at_threshold": 0.1444,
+    "epochs_trained": 9,
+    "best_val_loss": 1.5348,
+    "training_history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.7646,
+        "val_loss": 1.5348,
+        "val_auroc": 0.6176,
+        "val_auprc": 0.0632
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.6183,
+        "val_loss": 2.001,
+        "val_auroc": 0.6471,
+        "val_auprc": 0.0554
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.4662,
+        "val_loss": 2.7765,
+        "val_auroc": 0.6493,
+        "val_auprc": 0.052
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.3695,
+        "val_loss": 3.2142,
+        "val_auroc": 0.6306,
+        "val_auprc": 0.0438
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.2652,
+        "val_loss": 3.7815,
+        "val_auroc": 0.6379,
+        "val_auprc": 0.0454
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.2342,
+        "val_loss": 4.406,
+        "val_auroc": 0.6379,
+        "val_auprc": 0.0464
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.2239,
+        "val_loss": 4.876,
+        "val_auroc": 0.6482,
+        "val_auprc": 0.0498
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.1812,
+        "val_loss": 5.4124,
+        "val_auroc": 0.62,
+        "val_auprc": 0.0461
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.1652,
+        "val_loss": 5.8075,
+        "val_auroc": 0.6192,
+        "val_auprc": 0.0481
+      }
+    ]
+  },
+  "baseline_d": {
+    "name": "baseline_d",
+    "description": "Baseline D: Imputation + Missingness Mask -> LSTM",
+    "requires_missingness_mask": true,
+    "test_metrics": {
+      "accuracy": 0.9641,
+      "auroc": 0.7329,
+      "auprc": 0.0844,
+      "f1_score": 0.0883,
+      "sensitivity": 0.0657,
+      "specificity": 0.9885,
+      "precision": 0.1346,
+      "brier_score": 0.0607,
+      "ece": 0.0929,
+      "physionet_utility_score": 0.0551,
+      "early_warning_lead_time": {
+        "mean_lead_hours": 4.36,
+        "median_lead_hours": 4.34,
+        "min_lead_hours": 2.44,
+        "max_lead_hours": 6.0
+      },
+      "confidence_intervals_95": {
+        "auroc_ci_95": [
+          0.6789,
+          0.7871
+        ],
+        "auprc_ci_95": [
+          0.0621,
+          0.1299
+        ],
+        "sensitivity_ci_95": [
+          0.0177,
+          0.124
+        ],
+        "specificity_ci_95": [
+          0.9759,
+          0.9983
+        ],
+        "f1_ci_95": [
+          0.0323,
+          0.1348
+        ],
+        "bootstrap_method": "patient_level_cluster",
+        "n_bootstraps": 1000
+      },
+      "threshold_used": 0.8594,
+      "confusion_matrix": {
+        "true_negatives": 27115,
+        "false_positives": 315,
+        "false_negatives": 697,
+        "true_positives": 49
+      }
+    },
+    "val_threshold": 0.8594,
+    "val_f1_at_threshold": 0.1661,
+    "epochs_trained": 9,
+    "best_val_loss": 1.4127,
+    "training_history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.7747,
+        "val_loss": 1.4127,
+        "val_auroc": 0.697,
+        "val_auprc": 0.0798
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.6251,
+        "val_loss": 2.2286,
+        "val_auroc": 0.6706,
+        "val_auprc": 0.0797
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.4922,
+        "val_loss": 2.6987,
+        "val_auroc": 0.6691,
+        "val_auprc": 0.0682
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.3904,
+        "val_loss": 3.4695,
+        "val_auroc": 0.6845,
+        "val_auprc": 0.0769
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.2473,
+        "val_loss": 4.8398,
+        "val_auroc": 0.6581,
+        "val_auprc": 0.0524
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.2327,
+        "val_loss": 5.1352,
+        "val_auroc": 0.6625,
+        "val_auprc": 0.0714
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.2205,
+        "val_loss": 5.1236,
+        "val_auroc": 0.6535,
+        "val_auprc": 0.049
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.1593,
+        "val_loss": 5.5117,
+        "val_auroc": 0.6577,
+        "val_auprc": 0.0499
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.1478,
+        "val_loss": 5.8801,
+        "val_auroc": 0.6549,
+        "val_auprc": 0.0484
+      }
+    ]
+  },
+  "proposed": {
+    "name": "proposed",
+    "description": "Proposed Model: Imputation + Missingness Mask -> LSTM + GRU (Hybrid)",
+    "requires_missingness_mask": true,
+    "test_metrics": {
+      "accuracy": 0.961,
+      "auroc": 0.7399,
+      "auprc": 0.0966,
+      "f1_score": 0.1058,
+      "sensitivity": 0.0871,
+      "specificity": 0.9848,
+      "precision": 0.1346,
+      "brier_score": 0.0604,
+      "ece": 0.1114,
+      "physionet_utility_score": 0.0731,
+      "early_warning_lead_time": {
+        "mean_lead_hours": 4.38,
+        "median_lead_hours": 4.34,
+        "min_lead_hours": 2.44,
+        "max_lead_hours": 6.0
+      },
+      "confidence_intervals_95": {
+        "auroc_ci_95": [
+          0.6881,
+          0.79
+        ],
+        "auprc_ci_95": [
+          0.0609,
+          0.1384
+        ],
+        "sensitivity_ci_95": [
+          0.0317,
+          0.1495
+        ],
+        "specificity_ci_95": [
+          0.9733,
+          0.9937
+        ],
+        "f1_ci_95": [
+          0.0472,
+          0.1555
+        ],
+        "bootstrap_method": "patient_level_cluster",
+        "n_bootstraps": 1000
+      },
+      "threshold_used": 0.7802,
+      "confusion_matrix": {
+        "true_negatives": 27012,
+        "false_positives": 418,
+        "false_negatives": 681,
+        "true_positives": 65
+      }
+    },
+    "val_threshold": 0.7802,
+    "val_f1_at_threshold": 0.1657,
+    "epochs_trained": 9,
+    "best_val_loss": 1.2145,
+    "training_history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.7493,
+        "val_loss": 1.2145,
+        "val_auroc": 0.7116,
+        "val_auprc": 0.0828
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.5655,
+        "val_loss": 2.0919,
+        "val_auroc": 0.7051,
+        "val_auprc": 0.0614
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.4332,
+        "val_loss": 3.0657,
+        "val_auroc": 0.6817,
+        "val_auprc": 0.0546
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.3472,
+        "val_loss": 3.2461,
+        "val_auroc": 0.6977,
+        "val_auprc": 0.0578
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.2202,
+        "val_loss": 4.1916,
+        "val_auroc": 0.668,
+        "val_auprc": 0.0546
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.1969,
+        "val_loss": 4.7023,
+        "val_auroc": 0.6665,
+        "val_auprc": 0.0529
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.1871,
+        "val_loss": 5.4663,
+        "val_auroc": 0.6792,
+        "val_auprc": 0.0545
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.1389,
+        "val_loss": 6.1821,
+        "val_auroc": 0.6698,
+        "val_auprc": 0.0515
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.1236,
+        "val_loss": 6.3342,
+        "val_auroc": 0.6717,
+        "val_auprc": 0.0591
+      }
+    ]
+  }
+}

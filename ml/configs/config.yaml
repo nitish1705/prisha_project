@@ -1,0 +1,98 @@
+# ==============================================================================
+# Sepsis Early Prediction ML Pipeline Configuration
+# ==============================================================================
+
+project:
+  name: "explainable-missingness-aware-sepsis-prediction"
+  version: "1.0.0"
+  random_seed: 42
+
+dataset:
+  raw_path_source: "/Users/prishakerinmercyd/Downloads/archive-3"
+  raw_set_a: "/Users/prishakerinmercyd/Downloads/archive-3/training_setA/training_setA"
+  raw_set_b: "/Users/prishakerinmercyd/Downloads/archive-3/training_setB/training_setB"
+  processed_dir: "ml/data/processed"
+  train_split: 0.70
+  val_split: 0.15
+  test_split: 0.15
+
+features:
+  vital_signs:
+    - "HR"
+    - "O2Sat"
+    - "Temp"
+    - "SBP"
+    - "MAP"
+    - "DBP"
+    - "Resp"
+    - "EtCO2"
+  laboratory:
+    - "BaseExcess"
+    - "HCO3"
+    - "FiO2"
+    - "pH"
+    - "PaCO2"
+    - "SaO2"
+    - "AST"
+    - "BUN"
+    - "Alkalinephos"
+    - "Calcium"
+    - "Chloride"
+    - "Creatinine"
+    - "Bilirubin_direct"
+    - "Glucose"
+    - "Lactate"
+    - "Magnesium"
+    - "Phosphate"
+    - "Potassium"
+    - "Bilirubin_total"
+    - "TroponinI"
+    - "Hct"
+    - "Hgb"
+    - "PTT"
+    - "WBC"
+    - "Fibrinogen"
+    - "Platelets"
+  demographics:
+    - "Age"
+    - "Gender"
+    - "Unit1"
+    - "Unit2"
+    - "HospAdmTime"
+    - "ICULOS"
+  target: "SepsisLabel"
+
+windowing:
+  default_window_size: 12      # 12-hour temporal sequence
+  stride: 1                    # Hourly sliding window
+  evaluation_windows: [6, 12, 24]
+
+model:
+  lstm_hidden_dim: 64
+  lstm_num_layers: 2
+  gru_hidden_dim: 64
+  gru_num_layers: 2
+  fusion_dim: 64
+  fc_dim: 32
+  dropout: 0.4
+
+training:
+  batch_size: 32
+  learning_rate: 0.0003
+  weight_decay: 0.0001
+  max_epochs: 40
+  early_stopping_patience: 8
+  pos_weight_cap: 25.0
+  threshold_selection: "validation"
+
+calibration:
+  method: "temperature_scaling" # "temperature_scaling" | "platt_scaling" | "isotonic"
+
+explainability:
+  method: "integrated_gradients_and_shap"
+  top_n_features: 5
+
+thresholds:
+  low_risk_max: 0.30
+  medium_risk_max: 0.70
+  high_risk_min: 0.70

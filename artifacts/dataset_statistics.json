@@ -1,0 +1,12 @@
+{
+  "total_patients": 5000,
+  "train_patients": 3500,
+  "val_patients": 750,
+  "test_patients": 750,
+  "train_positive_patients": 298,
+  "val_positive_patients": 70,
+  "test_positive_patients": 78,
+  "max_epochs": 40,
+  "early_stopping_patience": 8,
+  "pos_weight": 25.0
+}

@@ -1,0 +1,23 @@
+{
+  "model_name": "proposed",
+  "method": "temperature_scaling",
+  "temperature": 0.8290625744684078,
+  "evaluation_split": "test",
+  "fitted_on": "validation",
+  "validation_metrics": {
+    "pre_calibration_ece": 0.1264,
+    "post_calibration_ece": 0.1074,
+    "pre_calibration_brier": 0.0698,
+    "post_calibration_brier": 0.0688
+  },
+  "test_metrics": {
+    "pre_calibration_ece": 0.1114,
+    "post_calibration_ece": 0.0909,
+    "pre_calibration_brier": 0.0604,
+    "post_calibration_brier": 0.0583
+  },
+  "ece_reduction_pct": 18.37,
+  "brier_reduction_pct": 3.39,
+  "calibrator_path": "artifacts/calibrator.pkl",
+  "reliability_diagram_path": "artifacts/reliability_diagram.png"
+}

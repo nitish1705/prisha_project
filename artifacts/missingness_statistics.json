@@ -1,0 +1,462 @@
+{
+  "dataset_summary": {
+    "patients_analyzed": 300,
+    "total_hourly_records": 11425,
+    "total_clinical_variables": 40,
+    "overall_completeness_pct": 30.32,
+    "overall_missingness_pct": 69.68
+  },
+  "category_average_missingness": {
+    "vital_signs_avg_missing_pct": 34.11,
+    "laboratory_avg_missing_pct": 93.16,
+    "demographics_avg_missing_pct": 15.39
+  },
+  "ranked_features": [
+    {
+      "feature": "EtCO2",
+      "category": "vital",
+      "missing_pct": 100.0,
+      "observed_pct": 0.0,
+      "missing_count": 11425,
+      "sepsis_hours_missing_pct": 100.0,
+      "non_sepsis_hours_missing_pct": 100.0,
+      "observation_boost_in_sepsis_pct": 0.0
+    },
+    {
+      "feature": "TroponinI",
+      "category": "lab",
+      "missing_pct": 99.89,
+      "observed_pct": 0.11,
+      "missing_count": 11412,
+      "sepsis_hours_missing_pct": 100.0,
+      "non_sepsis_hours_missing_pct": 99.88,
+      "observation_boost_in_sepsis_pct": -0.12
+    },
+    {
+      "feature": "Bilirubin_direct",
+      "category": "lab",
+      "missing_pct": 99.85,
+      "observed_pct": 0.15,
+      "missing_count": 11408,
+      "sepsis_hours_missing_pct": 99.28,
+      "non_sepsis_hours_missing_pct": 99.87,
+      "observation_boost_in_sepsis_pct": 0.58
+    },
+    {
+      "feature": "Fibrinogen",
+      "category": "lab",
+      "missing_pct": 99.08,
+      "observed_pct": 0.92,
+      "missing_count": 11320,
+      "sepsis_hours_missing_pct": 97.85,
+      "non_sepsis_hours_missing_pct": 99.11,
+      "observation_boost_in_sepsis_pct": 1.26
+    },
+    {
+      "feature": "Bilirubin_total",
+      "category": "lab",
+      "missing_pct": 98.75,
+      "observed_pct": 1.25,
+      "missing_count": 11282,
+      "sepsis_hours_missing_pct": 97.13,
+      "non_sepsis_hours_missing_pct": 98.79,
+      "observation_boost_in_sepsis_pct": 1.66
+    },
+    {
+      "feature": "Alkalinephos",
+      "category": "lab",
+      "missing_pct": 98.34,
+      "observed_pct": 1.66,
+      "missing_count": 11235,
+      "sepsis_hours_missing_pct": 96.06,
+      "non_sepsis_hours_missing_pct": 98.39,
+      "observation_boost_in_sepsis_pct": 2.34
+    },
+    {
+      "feature": "AST",
+      "category": "lab",
+      "missing_pct": 98.29,
+      "observed_pct": 1.71,
+      "missing_count": 11230,
+      "sepsis_hours_missing_pct": 96.06,
+      "non_sepsis_hours_missing_pct": 98.35,
+      "observation_boost_in_sepsis_pct": 2.29
+    },
+    {
+      "feature": "Lactate",
+      "category": "lab",
+      "missing_pct": 96.04,
+      "observed_pct": 3.96,
+      "missing_count": 10972,
+      "sepsis_hours_missing_pct": 92.47,
+      "non_sepsis_hours_missing_pct": 96.12,
+      "observation_boost_in_sepsis_pct": 3.65
+    },
+    {
+      "feature": "Calcium",
+      "category": "lab",
+      "missing_pct": 95.5,
+      "observed_pct": 4.5,
+      "missing_count": 10911,
+      "sepsis_hours_missing_pct": 94.62,
+      "non_sepsis_hours_missing_pct": 95.52,
+      "observation_boost_in_sepsis_pct": 0.9
+    },
+    {
+      "feature": "Phosphate",
+      "category": "lab",
+      "missing_pct": 95.23,
+      "observed_pct": 4.77,
+      "missing_count": 10880,
+      "sepsis_hours_missing_pct": 94.62,
+      "non_sepsis_hours_missing_pct": 95.24,
+      "observation_boost_in_sepsis_pct": 0.62
+    },
+    {
+      "feature": "PTT",
+      "category": "lab",
+      "missing_pct": 94.98,
+      "observed_pct": 5.02,
+      "missing_count": 10852,
+      "sepsis_hours_missing_pct": 94.27,
+      "non_sepsis_hours_missing_pct": 95.0,
+      "observation_boost_in_sepsis_pct": 0.74
+    },
+    {
+      "feature": "SaO2",
+      "category": "lab",
+      "missing_pct": 94.65,
+      "observed_pct": 5.35,
+      "missing_count": 10814,
+      "sepsis_hours_missing_pct": 93.55,
+      "non_sepsis_hours_missing_pct": 94.68,
+      "observation_boost_in_sepsis_pct": 1.13
+    },
+    {
+      "feature": "Creatinine",
+      "category": "lab",
+      "missing_pct": 93.41,
+      "observed_pct": 6.59,
+      "missing_count": 10672,
+      "sepsis_hours_missing_pct": 92.83,
+      "non_sepsis_hours_missing_pct": 93.42,
+      "observation_boost_in_sepsis_pct": 0.59
+    },
+    {
+      "feature": "Platelets",
+      "category": "lab",
+      "missing_pct": 93.28,
+      "observed_pct": 6.72,
+      "missing_count": 10657,
+      "sepsis_hours_missing_pct": 92.11,
+      "non_sepsis_hours_missing_pct": 93.31,
+      "observation_boost_in_sepsis_pct": 1.19
+    },
+    {
+      "feature": "Magnesium",
+      "category": "lab",
+      "missing_pct": 92.05,
+      "observed_pct": 7.95,
+      "missing_count": 10517,
+      "sepsis_hours_missing_pct": 91.04,
+      "non_sepsis_hours_missing_pct": 92.08,
+      "observation_boost_in_sepsis_pct": 1.04
+    },
+    {
+      "feature": "WBC",
+      "category": "lab",
+      "missing_pct": 91.99,
+      "observed_pct": 8.01,
+      "missing_count": 10510,
+      "sepsis_hours_missing_pct": 89.25,
+      "non_sepsis_hours_missing_pct": 92.06,
+      "observation_boost_in_sepsis_pct": 2.81
+    },
+    {
+      "feature": "HCO3",
+      "category": "lab",
+      "missing_pct": 91.62,
+      "observed_pct": 8.38,
+      "missing_count": 10468,
+      "sepsis_hours_missing_pct": 89.96,
+      "non_sepsis_hours_missing_pct": 91.67,
+      "observation_boost_in_sepsis_pct": 1.7
+    },
+    {
+      "feature": "BUN",
+      "category": "lab",
+      "missing_pct": 91.59,
+      "observed_pct": 8.41,
+      "missing_count": 10464,
+      "sepsis_hours_missing_pct": 90.32,
+      "non_sepsis_hours_missing_pct": 91.62,
+      "observation_boost_in_sepsis_pct": 1.3
+    },
+    {
+      "feature": "Chloride",
+      "category": "lab",
+      "missing_pct": 91.45,
+      "observed_pct": 8.55,
+      "missing_count": 10448,
+      "sepsis_hours_missing_pct": 89.96,
+      "non_sepsis_hours_missing_pct": 91.49,
+      "observation_boost_in_sepsis_pct": 1.52
+    },
+    {
+      "feature": "Hgb",
+      "category": "lab",
+      "missing_pct": 90.66,
+      "observed_pct": 9.34,
+      "missing_count": 10358,
+      "sepsis_hours_missing_pct": 86.38,
+      "non_sepsis_hours_missing_pct": 90.77,
+      "observation_boost_in_sepsis_pct": 4.39
+    },
+    {
+      "feature": "PaCO2",
+      "category": "lab",
+      "missing_pct": 90.53,
+      "observed_pct": 9.47,
+      "missing_count": 10343,
+      "sepsis_hours_missing_pct": 83.87,
+      "non_sepsis_hours_missing_pct": 90.7,
+      "observation_boost_in_sepsis_pct": 6.83
+    },
+    {
+      "feature": "BaseExcess",
+      "category": "lab",
+      "missing_pct": 88.53,
+      "observed_pct": 11.47,
+      "missing_count": 10114,
+      "sepsis_hours_missing_pct": 77.42,
+      "non_sepsis_hours_missing_pct": 88.8,
+      "observation_boost_in_sepsis_pct": 11.38
+    },
+    {
+      "feature": "Potassium",
+      "category": "lab",
+      "missing_pct": 88.4,
+      "observed_pct": 11.6,
+      "missing_count": 10100,
+      "sepsis_hours_missing_pct": 85.66,
+      "non_sepsis_hours_missing_pct": 88.47,
+      "observation_boost_in_sepsis_pct": 2.81
+    },
+    {
+      "feature": "Glucose",
+      "category": "lab",
+      "missing_pct": 87.66,
+      "observed_pct": 12.34,
+      "missing_count": 10015,
+      "sepsis_hours_missing_pct": 86.74,
+      "non_sepsis_hours_missing_pct": 87.68,
+      "observation_boost_in_sepsis_pct": 0.94
+    },
+    {
+      "feature": "pH",
+      "category": "lab",
+      "missing_pct": 87.48,
+      "observed_pct": 12.52,
+      "missing_count": 9995,
+      "sepsis_hours_missing_pct": 77.06,
+      "non_sepsis_hours_missing_pct": 87.74,
+      "observation_boost_in_sepsis_pct": 10.68
+    },
+    {
+      "feature": "Hct",
+      "category": "lab",
+      "missing_pct": 87.2,
+      "observed_pct": 12.8,
+      "missing_count": 9963,
+      "sepsis_hours_missing_pct": 83.87,
+      "non_sepsis_hours_missing_pct": 87.29,
+      "observation_boost_in_sepsis_pct": 3.42
+    },
+    {
+      "feature": "FiO2",
+      "category": "lab",
+      "missing_pct": 85.58,
+      "observed_pct": 14.42,
+      "missing_count": 9778,
+      "sepsis_hours_missing_pct": 77.06,
+      "non_sepsis_hours_missing_pct": 85.8,
+      "observation_boost_in_sepsis_pct": 8.74
+    },
+    {
+      "feature": "Temp",
+      "category": "vital",
+      "missing_pct": 64.81,
+      "observed_pct": 35.19,
+      "missing_count": 7404,
+      "sepsis_hours_missing_pct": 67.74,
+      "non_sepsis_hours_missing_pct": 64.73,
+      "observation_boost_in_sepsis_pct": -3.01
+    },
+    {
+      "feature": "DBP",
+      "category": "vital",
+      "missing_pct": 48.12,
+      "observed_pct": 51.88,
+      "missing_count": 5498,
+      "sepsis_hours_missing_pct": 31.9,
+      "non_sepsis_hours_missing_pct": 48.53,
+      "observation_boost_in_sepsis_pct": 16.63
+    },
+    {
+      "feature": "Unit1",
+      "category": "demographic",
+      "missing_pct": 46.17,
+      "observed_pct": 53.83,
+      "missing_count": 5275,
+      "sepsis_hours_missing_pct": 55.91,
+      "non_sepsis_hours_missing_pct": 45.93,
+      "observation_boost_in_sepsis_pct": -9.99
+    },
+    {
+      "feature": "Unit2",
+      "category": "demographic",
+      "missing_pct": 46.17,
+      "observed_pct": 53.83,
+      "missing_count": 5275,
+      "sepsis_hours_missing_pct": 55.91,
+      "non_sepsis_hours_missing_pct": 45.93,
+      "observation_boost_in_sepsis_pct": -9.99
+    },
+    {
+      "feature": "SBP",
+      "category": "vital",
+      "missing_pct": 17.23,
+      "observed_pct": 82.77,
+      "missing_count": 1968,
+      "sepsis_hours_missing_pct": 17.56,
+      "non_sepsis_hours_missing_pct": 17.22,
+      "observation_boost_in_sepsis_pct": -0.35
+    },
+    {
+      "feature": "O2Sat",
+      "category": "vital",
+      "missing_pct": 12.64,
+      "observed_pct": 87.36,
+      "missing_count": 1444,
+      "sepsis_hours_missing_pct": 16.85,
+      "non_sepsis_hours_missing_pct": 12.53,
+      "observation_boost_in_sepsis_pct": -4.31
+    },
+    {
+      "feature": "MAP",
+      "category": "vital",
+      "missing_pct": 11.05,
+      "observed_pct": 88.95,
+      "missing_count": 1263,
+      "sepsis_hours_missing_pct": 9.68,
+      "non_sepsis_hours_missing_pct": 11.09,
+      "observation_boost_in_sepsis_pct": 1.41
+    },
+    {
+      "feature": "Resp",
+      "category": "vital",
+      "missing_pct": 10.39,
+      "observed_pct": 89.61,
+      "missing_count": 1187,
+      "sepsis_hours_missing_pct": 10.39,
+      "non_sepsis_hours_missing_pct": 10.39,
+      "observation_boost_in_sepsis_pct": -0.0
+    },
+    {
+      "feature": "HR",
+      "category": "vital",
+      "missing_pct": 8.62,
+      "observed_pct": 91.38,
+      "missing_count": 985,
+      "sepsis_hours_missing_pct": 9.68,
+      "non_sepsis_hours_missing_pct": 8.6,
+      "observation_boost_in_sepsis_pct": -1.08
+    },
+    {
+      "feature": "Gender",
+      "category": "demographic",
+      "missing_pct": 0.0,
+      "observed_pct": 100.0,
+      "missing_count": 0,
+      "sepsis_hours_missing_pct": 0.0,
+      "non_sepsis_hours_missing_pct": 0.0,
+      "observation_boost_in_sepsis_pct": 0.0
+    },
+    {
+      "feature": "Age",
+      "category": "demographic",
+      "missing_pct": 0.0,
+      "observed_pct": 100.0,
+      "missing_count": 0,
+      "sepsis_hours_missing_pct": 0.0,
+      "non_sepsis_hours_missing_pct": 0.0,
+      "observation_boost_in_sepsis_pct": 0.0
+    },
+    {
+      "feature": "HospAdmTime",
+      "category": "demographic",
+      "missing_pct": 0.0,
+      "observed_pct": 100.0,
+      "missing_count": 0,
+      "sepsis_hours_missing_pct": 0.0,
+      "non_sepsis_hours_missing_pct": 0.0,
+      "observation_boost_in_sepsis_pct": 0.0
+    },
+    {
+      "feature": "ICULOS",
+      "category": "demographic",
+      "missing_pct": 0.0,
+      "observed_pct": 100.0,
+      "missing_count": 0,
+      "sepsis_hours_missing_pct": 0.0,
+      "non_sepsis_hours_missing_pct": 0.0,
+      "observation_boost_in_sepsis_pct": 0.0
+    }
+  ],
+  "vital_signs": {
+    "HR": 8.62,
+    "O2Sat": 12.64,
+    "Temp": 64.81,
+    "SBP": 17.23,
+    "MAP": 11.05,
+    "DBP": 48.12,
+    "Resp": 10.39,
+    "EtCO2": 100.0
+  },
+  "laboratory_variables": {
+    "BaseExcess": 88.53,
+    "HCO3": 91.62,
+    "FiO2": 85.58,
+    "pH": 87.48,
+    "PaCO2": 90.53,
+    "SaO2": 94.65,
+    "AST": 98.29,
+    "BUN": 91.59,
+    "Alkalinephos": 98.34,
+    "Calcium": 95.5,
+    "Chloride": 91.45,
+    "Creatinine": 93.41,
+    "Bilirubin_direct": 99.85,
+    "Glucose": 87.66,
+    "Lactate": 96.04,
+    "Magnesium": 92.05,
+    "Phosphate": 95.23,
+    "Potassium": 88.4,
+    "Bilirubin_total": 98.75,
+    "TroponinI": 99.89,
+    "Hct": 87.2,
+    "Hgb": 90.66,
+    "PTT": 94.98,
+    "WBC": 91.99,
+    "Fibrinogen": 99.08,
+    "Platelets": 93.28
+  },
+  "demographics": {
+    "Age": 0.0,
+    "Gender": 0.0,
+    "Unit1": 46.17,
+    "Unit2": 46.17,
+    "HospAdmTime": 0.0,
+    "ICULOS": 0.0
+  }
+}
