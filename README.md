@@ -6,7 +6,6 @@
 [![React 18](https://img.shields.io/badge/React-18.3.1-61dafb.svg)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178c6.svg)](https://www.typescriptlang.org/)
 [![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.4-38bdf8.svg)](https://tailwindcss.com/)
-[![Tests Passing](https://img.shields.io/badge/Tests-67%2F67%20Passing-brightgreen.svg)]()
 
 **Publication-Grade Academic Research Prototype & Clinical Decision Support System (CDSS)**  
 *Evaluated on the PhysioNet / Computing in Cardiology (CinC) Challenge 2019 Cohort (40,336 ICU Patient Records)*
@@ -174,7 +173,7 @@ sepsis/
 │   │   ├── schemas/                # Pydantic v2 validation schemas
 │   │   ├── services/               # PatientService, AuthService, PredictionService
 │   │   └── main.py                 # FastAPI application factory & lifecycle
-│   └── tests/                      # 67 Unit and End-to-End Tests
+│   └── tests/                      # API and end-to-end tests
 │       ├── test_api_health.py
 │       ├── test_auth_api.py
 │       ├── test_database.py
@@ -241,6 +240,8 @@ sepsis/
 
 GitHub includes the FastAPI backend, React frontend, ML training and calibration code, tests, dependency manifests, and the pretrained model, fitted preprocessor, and calibrator in `artifacts/`. You can run the demo immediately after installing dependencies. The backend creates a local SQLite database, seeds demo accounts, and uses synthetic patient data when the PhysioNet files are absent. Download the raw dataset separately for retraining.
 
+The bundled checkpoint comes from a 5,000-patient run. Its calibration temperature is 0.8291. The exploratory dataset charts summarize a separate 500-patient sample. See [training statistics](artifacts/training_statistics.json), [calibration summary](artifacts/calibration_summary.json), and [dataset statistics](artifacts/dataset_statistics.json).
+
 ### Clone and install
 
 Install Git, Python 3.12 or 3.13, and Node.js 22 with npm. Run commands from the repository root unless the command changes directories.
@@ -301,7 +302,7 @@ Open [the dashboard](http://localhost:3000) and sign in with one of the local de
    python -m ml.src.calibration --raw-dir ml/data/raw --artifacts-dir ml/data/processed/retrained --max-patients 5000
    ```
 
-   Training fits and evaluates the five model variants. It saves the checkpoints, preprocessor, evaluation metrics, and plots under `ml/data/processed/retrained/`. Calibration saves `calibrator.pkl` and a reliability plot in the same directory. Use the same raw directory and patient limit for both commands so calibration recreates the original patient-level split. The 5,000-patient limit takes the first 5,000 sorted files from Set A. Use `--max-patients 0` in both commands to use all records from both cohorts. The full cohort requires more memory and time.
+   Training fits and evaluates the five model variants. It saves the checkpoints, preprocessor, evaluation metrics, training cohort counts, and plots under `ml/data/processed/retrained/`. Calibration saves `calibrator.pkl` and a reliability plot in the same directory. Use the same raw directory and patient limit for both commands so calibration recreates the original patient-level split. The 5,000-patient limit takes the first 5,000 sorted files from Set A. Use `--max-patients 0` in both commands to use all records from both cohorts. The full cohort requires more memory and time.
 
 3. To use the retrained model for scoring, copy the environment template if you haven't already.
 
@@ -323,43 +324,20 @@ Open [the dashboard](http://localhost:3000) and sign in with one of the local de
 
 ## 8. Verification & Test Suite
 
-The system includes **67 automated tests** spanning unit testing, machine learning logic, API endpoints, and end-to-end clinical workflows:
+From the repository root with the Python environment active:
 
 ```bash
-# Run the complete test suite
-.venv/bin/pytest -v
+python -m pytest -q
 ```
 
-```
-============================== 67 passed in 7.83s ==============================
-- backend/tests/test_api_health.py (4 tests)
-- backend/tests/test_auth_api.py (8 tests)
-- backend/tests/test_database.py (1 test)
-- backend/tests/test_patients_api.py (12 tests)
-- backend/tests/test_predictions_api.py (3 tests)
-- backend/tests/test_e2e_integration.py (5 tests)
-- ml/tests/test_calibration.py (4 tests)
-- ml/tests/test_dataset_loader.py (5 tests)
-- ml/tests/test_explain.py (2 tests)
-- ml/tests/test_explore_data.py (1 test)
-- ml/tests/test_missingness_analysis.py (1 test)
-- ml/tests/test_models.py (11 tests)
-- ml/tests/test_preprocessing.py (5 tests)
-- ml/tests/test_train_evaluate.py (3 tests)
-- ml/tests/test_windows.py (3 tests)
-```
+The dataset integration tests run when both PhysioNet cohorts are present in `ml/data/raw/`. Pytest skips those tests on a checkout without the dataset.
 
-To verify the frontend TypeScript and Vite production build:
+To verify the frontend production build:
+
 ```bash
 cd frontend
+npm ci
 npm run build
-```
-```
-✓ 2302 modules transformed.
-dist/index.html                   0.84 kB
-dist/assets/index-BUFYPDPk.css   32.54 kB
-dist/assets/index-BjljwRTA.js   704.49 kB
-✓ built in 1.98s
 ```
 
 ---

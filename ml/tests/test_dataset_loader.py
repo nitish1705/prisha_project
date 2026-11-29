@@ -14,21 +14,21 @@ from ml.src.dataset_loader import (
     DEMOGRAPHIC_VARIABLES
 )
 
-def test_get_cohort_directories():
-    dirs = get_cohort_directories()
+def test_get_cohort_directories(physionet_raw_dir):
+    dirs = get_cohort_directories(physionet_raw_dir)
     assert "SetA" in dirs
     assert "SetB" in dirs
     assert os.path.isdir(dirs["SetA"])
     assert os.path.isdir(dirs["SetB"])
 
-def test_list_patient_files():
+def test_list_patient_files(physionet_raw_dir):
     # Test limiting file listing
-    files = list_patient_files(cohort="SetA", max_patients=10)
+    files = list_patient_files(root_dir=physionet_raw_dir, cohort="SetA", max_patients=10)
     assert len(files) == 10
     assert files[0].endswith(".psv")
 
-def test_load_real_patient_psv():
-    files = list_patient_files(cohort="SetA", max_patients=1)
+def test_load_real_patient_psv(physionet_raw_dir):
+    files = list_patient_files(root_dir=physionet_raw_dir, cohort="SetA", max_patients=1)
     assert len(files) == 1
     
     df = load_patient_psv(files[0])
@@ -50,8 +50,8 @@ def test_schema_validation_failure(tmp_path):
     with pytest.raises(ValueError, match="fails schema validation"):
         load_patient_psv(bad_file)
 
-def test_load_cohort_and_summary():
-    files = list_patient_files(cohort="SetA", max_patients=5)
+def test_load_cohort_and_summary(physionet_raw_dir):
+    files = list_patient_files(root_dir=physionet_raw_dir, cohort="SetA", max_patients=5)
     cohort = load_cohort(files)
     assert len(cohort) == 5
 

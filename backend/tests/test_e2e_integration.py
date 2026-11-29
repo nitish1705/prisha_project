@@ -1,10 +1,16 @@
+import json
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 from backend.app.main import app
 
-client = TestClient(app)
+@pytest.fixture(scope="module")
+def client():
+    with TestClient(app) as test_client:
+        yield test_client
 
-def test_e2e_system_metadata_and_regulatory_compliance():
+def test_e2e_system_metadata_and_regulatory_compliance(client):
     """
     E2E Verification 1: System info and persistent Rule 48 research disclaimer.
     """
@@ -18,7 +24,7 @@ def test_e2e_system_metadata_and_regulatory_compliance():
     assert info["default_temporal_window_hours"] == 12
     assert "Academic research prototype" in info["regulatory_disclaimer"]
 
-def test_e2e_patient_census_to_detail_pipeline():
+def test_e2e_patient_census_to_detail_pipeline(client):
     """
     E2E Verification 2: Patient census pagination, risk stratification, and multi-modal trajectory retrieval.
     """
@@ -82,7 +88,7 @@ def test_e2e_patient_census_to_detail_pipeline():
     assert exp["patient_id"] == pid
     assert "top_features" in exp
 
-def test_e2e_live_simulation_and_explainability_scoring():
+def test_e2e_live_simulation_and_explainability_scoring(client):
     """
     E2E Verification 3: Live 12-hour simulation sequence inference, calibration, and attributions.
     """
@@ -131,7 +137,7 @@ def test_e2e_live_simulation_and_explainability_scoring():
         assert "value_contribution" in feat
         assert "missingness_contribution" in feat
 
-def test_e2e_authentication_and_alerts_lifecycle():
+def test_e2e_authentication_and_alerts_lifecycle(client):
     """
     E2E Verification 4: Clinician authentication, token authorization, and alert lifecycle.
     """
@@ -175,7 +181,7 @@ def test_e2e_authentication_and_alerts_lifecycle():
         assert resolve_resp.status_code == 200
         assert resolve_resp.json()["status"] == "RESOLVED"
 
-def test_e2e_model_performance_and_ablation_benchmarks():
+def test_e2e_model_performance_and_ablation_benchmarks(client):
     """
     E2E Verification 5: Model ablation metrics, ECE calibration gains, and dataset analytics.
     """
@@ -187,7 +193,9 @@ def test_e2e_model_performance_and_ablation_benchmarks():
     assert "ablation_comparison" in perf
     assert len(perf["ablation_comparison"]) == 5
     assert "Proposed" in perf["best_model_name"]
-    assert round(perf["calibration_temperature"], 3) == 0.785
+    summary_path = Path(__file__).resolve().parents[2] / "artifacts" / "calibration_summary.json"
+    summary = json.loads(summary_path.read_text())
+    assert perf["calibration_temperature"] == pytest.approx(summary["temperature"], abs=0.0001)
 
     # Verify proposed model outperforming unmasked baselines
     proposed = perf["ablation_comparison"]["proposed"]

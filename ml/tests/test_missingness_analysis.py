@@ -1,11 +1,10 @@
 import os
 import json
-import pytest
 from ml.src.missingness_analysis import analyze_missingness
 
-def test_analyze_missingness(tmp_path):
+def test_analyze_missingness(tmp_path, physionet_raw_dir):
     artifacts_dir = str(tmp_path / "artifacts")
-    stats = analyze_missingness(sample_size=15, artifacts_dir=artifacts_dir)
+    stats = analyze_missingness(raw_dir=physionet_raw_dir, sample_size=15, artifacts_dir=artifacts_dir)
 
     # Check top-level summary
     summary = stats["dataset_summary"]

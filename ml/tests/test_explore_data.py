@@ -1,11 +1,10 @@
 import os
 import json
-import pytest
 from ml.src.explore_data import run_data_exploration
 
-def test_run_data_exploration(tmp_path):
+def test_run_data_exploration(tmp_path, physionet_raw_dir):
     artifacts_dir = str(tmp_path / "artifacts")
-    stats = run_data_exploration(sample_size=15, artifacts_dir=artifacts_dir)
+    stats = run_data_exploration(raw_dir=physionet_raw_dir, sample_size=15, artifacts_dir=artifacts_dir)
     
     # Assert structural integrity of computed stats
     assert "cohort_overview" in stats

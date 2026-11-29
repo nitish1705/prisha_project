@@ -1,12 +1,56 @@
 {
-  "total_patients": 5000,
-  "train_patients": 3500,
-  "val_patients": 750,
-  "test_patients": 750,
-  "train_positive_patients": 298,
-  "val_positive_patients": 70,
-  "test_positive_patients": 78,
-  "max_epochs": 40,
-  "early_stopping_patience": 8,
-  "pos_weight": 25.0
+  "cohort_overview": {
+    "patients_analyzed": 500,
+    "total_icu_hours": 19424,
+    "mean_icu_stay_hours": 38.85,
+    "median_icu_stay_hours": 39.0,
+    "min_icu_stay_hours": 8,
+    "max_icu_stay_hours": 258,
+    "std_icu_stay_hours": 21.31
+  },
+  "class_imbalance": {
+    "sepsis_positive_patients": 45,
+    "sepsis_negative_patients": 455,
+    "patient_sepsis_prevalence_pct": 9.0,
+    "total_sepsis_positive_hours": 432,
+    "total_sepsis_negative_hours": 18992,
+    "hourly_sepsis_prevalence_pct": 2.224,
+    "hourly_class_imbalance_ratio": "44.0:1 (Negative:Positive)",
+    "recommended_pos_weight": 43.96
+  },
+  "demographics": {
+    "mean_age": 61.52,
+    "median_age": 63.77,
+    "min_age": 18.85,
+    "max_age": 88.9,
+    "male_count": 309,
+    "female_count": 191,
+    "male_pct": 61.8
+  },
+  "sepsis_onset_dynamics": {
+    "mean_onset_hour": 51.78,
+    "median_onset_hour": 35.0,
+    "min_onset_hour": 1,
+    "max_onset_hour": 249
+  },
+  "top_frequent_vitals_pct": {
+    "HR": 91.72,
+    "MAP": 89.25,
+    "Resp": 88.26,
+    "O2Sat": 87.25,
+    "SBP": 84.4,
+    "DBP": 52.21,
+    "Temp": 35.2,
+    "EtCO2": 0.0
+  },
+  "top_frequent_labs_pct": {
+    "FiO2": 14.28,
+    "pH": 12.7,
+    "Hct": 12.66,
+    "Glucose": 12.63,
+    "Potassium": 11.69,
+    "BaseExcess": 11.4,
+    "Hgb": 9.43,
+    "PaCO2": 9.37
+  }
 }

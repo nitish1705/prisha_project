@@ -306,7 +306,7 @@ def run_ablation_experiments(
         "early_stopping_patience": patience,
         "pos_weight": round(pos_weight, 2)
     }
-    with open(os.path.join(artifacts_dir, "dataset_statistics.json"), "w") as f:
+    with open(os.path.join(artifacts_dir, "training_statistics.json"), "w") as f:
         json.dump(dataset_stats, f, indent=2)
 
     print(f"\n Ablation study complete. Results saved to {comparison_file}")

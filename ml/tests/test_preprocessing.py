@@ -52,8 +52,8 @@ def test_missingness_mask_accuracy(mock_patients):
     hr_mask_idx = 40 + hr_idx
 
     # In Patient 1, HR is [80.0, NaN, NaN, 95.0, 100.0]
-    # So mask must be [0.0, 1.0, 1.0, 0.0, 0.0]
-    expected_mask = np.array([0.0, 1.0, 1.0, 0.0, 0.0])
+    # The mask marks observed values with 1 and missing values with 0.
+    expected_mask = np.array([1.0, 0.0, 0.0, 1.0, 1.0])
     np.testing.assert_array_equal(features[:, hr_mask_idx], expected_mask)
 
 def test_ablation_baseline_transform_shape(mock_patients):
