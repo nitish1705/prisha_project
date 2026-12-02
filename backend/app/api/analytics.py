@@ -34,6 +34,7 @@ def get_dataset_analytics():
 
     dataset_stats = {}
     missingness_stats = {}
+    training_stats = {}
 
     if os.path.isfile(dataset_stats_path):
         with open(dataset_stats_path, "r") as f:
@@ -43,8 +44,16 @@ def get_dataset_analytics():
         with open(missingness_stats_path, "r") as f:
             missingness_stats = json.load(f)
 
+    training_stats_path = os.path.join(ARTIFACTS_DIR, "training_statistics.json")
+    if os.path.isfile(training_stats_path):
+        with open(training_stats_path, "r") as f:
+            training_stats = json.load(f)
+    elif "train_patients" in dataset_stats:
+        training_stats = dataset_stats
+
     return {
         "cohort_overview": dataset_stats.get("cohort_overview", {}),
+        "training_statistics": training_stats,
         "class_imbalance": dataset_stats.get("class_imbalance", {}),
         "demographics": dataset_stats.get("demographics", {}),
         "sepsis_onset_dynamics": dataset_stats.get("sepsis_onset_dynamics", {}),

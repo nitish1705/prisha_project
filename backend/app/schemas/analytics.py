@@ -15,6 +15,7 @@ class DashboardSummaryResponse(BaseModel):
 
 class DatasetAnalyticsResponse(BaseModel):
     cohort_overview: Dict[str, Any]
+    training_statistics: Dict[str, Any] = Field(default_factory=dict)
     class_imbalance: Dict[str, Any]
     demographics: Dict[str, Any]
     sepsis_onset_dynamics: Dict[str, Any]

@@ -13,7 +13,7 @@ import {
   Activity
 } from 'lucide-react';
 import { RiskBadge } from '../components/RiskBadge';
-import { LiveScoreResponse, RiskLevel } from '../types';
+import { LiveScoreResponse } from '../types';
 import api from '../services/api';
 
 interface LabParameter {
@@ -68,6 +68,8 @@ export const SimulatorPage: React.FC = () => {
   // Scoring & Explainability Results
   const [prediction, setPrediction] = useState<LiveScoreResponse | null>(null);
   const [explanation, setExplanation] = useState<any | null>(null);
+  const [assessmentError, setAssessmentError] = useState<string | null>(null);
+  const [temperature, setTemperature] = useState<number | null>(null);
   const [isScoring, setIsScoring] = useState<boolean>(false);
   const [autoScore, setAutoScore] = useState<boolean>(true);
   const [activePreset, setActivePreset] = useState<string>('custom');
@@ -89,24 +91,6 @@ export const SimulatorPage: React.FC = () => {
     setActivePreset('custom');
     setLabs(prev => prev.map(l => l.key === key ? { ...l, isMeasured: !l.isMeasured } : l));
   };
-
-  // Fast offline heuristic if offline
-  const calculateHeuristicRisk = useCallback(() => {
-    let score = 0.05;
-    const hr = vitals.find(v => v.key === 'HR')?.value || 80;
-    const map = vitals.find(v => v.key === 'MAP')?.value || 80;
-    const resp = vitals.find(v => v.key === 'Resp')?.value || 16;
-    const temp = vitals.find(v => v.key === 'Temp')?.value || 37.0;
-    const lactate = labs.find(l => l.key === 'Lactate');
-
-    if (hr > 105) score += 0.20;
-    if (map < 65) score += 0.28;
-    if (resp > 24) score += 0.18;
-    if (temp > 38.5 || temp < 36.0) score += 0.12;
-    if (lactate && lactate.isMeasured && lactate.value > 2.5) score += 0.25;
-
-    return Math.min(0.96, Math.max(0.02, Math.round(score * 100) / 100));
-  }, [vitals, labs]);
 
   // Construct 12-Hour Observation Sequence matching PhysioNet Schema
   const buildObservationSequence = useCallback(() => {
@@ -163,6 +147,8 @@ export const SimulatorPage: React.FC = () => {
   // Execute Live Prediction & Path-Integrated Gradients Explanation
   const runAssessment = useCallback(async () => {
     setIsScoring(true);
+    setAssessmentError(null);
+    setExplanation(null);
     try {
       const sequence = buildObservationSequence();
       const scoreResult = await api.scoreObservationWindow(sequence, 'SIM_PATIENT_BED_04');
@@ -172,27 +158,21 @@ export const SimulatorPage: React.FC = () => {
         const explainResult = await api.explainObservationWindow(sequence, 'SIM_PATIENT_BED_04');
         setExplanation(explainResult);
       } catch (err) {
-        console.warn('Live explainability request returned fallback:', err);
+        console.warn('Live explanation failed:', err);
+        setAssessmentError('The score is available. The explanation could not be loaded.');
       }
     } catch (err) {
       console.error('Simulation scoring error:', err);
-      // Fallback calculation in case of network disconnect
-      const simulatedProb = calculateHeuristicRisk();
-      const riskLevel: RiskLevel = simulatedProb >= 0.7 ? 'HIGH' : simulatedProb >= 0.3 ? 'MEDIUM' : 'LOW';
-      setPrediction({
-        patient_id: 'SIM_PATIENT_BED_04',
-        risk_score: simulatedProb,
-        risk_level: riskLevel,
-        raw_probability: Math.min(0.99, simulatedProb * 1.1),
-        calibrated_probability: simulatedProb,
-        model_version: 'hybrid-lstm-gru-missingness-v1 (local-sim)',
-        window_hours_evaluated: 12,
-        timestamp: new Date().toISOString()
-      });
+      setPrediction(null);
+      setAssessmentError('The model score is unavailable. Check that the backend is running and retry.');
     } finally {
       setIsScoring(false);
     }
-  }, [buildObservationSequence, calculateHeuristicRisk]);
+  }, [buildObservationSequence]);
+
+  useEffect(() => {
+    api.getModelInfo().then(info => setTemperature(info.optimal_temperature_T)).catch(() => setTemperature(null));
+  }, []);
 
   // Run on mount or when autoScore is on
   useEffect(() => {
@@ -456,7 +436,7 @@ export const SimulatorPage: React.FC = () => {
             <div className="p-3 rounded-xl bg-cyan-950/20 border border-cyan-800/30 text-xs text-cyan-300/90 mb-4 flex items-start gap-2.5">
               <Info className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
               <div>
-                <span className="font-semibold text-cyan-200">Informative Missingness Masking:</span> When unmeasured, the feature value is zero-imputed while its binary mask bit $m_t=0$ alerts the hybrid recurrent layers that no lab draw was clinically requested.
+                <span className="font-semibold text-cyan-200">Observation mask</span> An unmeasured lab has a mask of 0. The model also receives an imputed value based on earlier measurements or the training median.
               </div>
             </div>
 
@@ -704,41 +684,16 @@ export const SimulatorPage: React.FC = () => {
               </div>
               <div className="p-3 rounded-xl bg-slate-950/40 border border-slate-800">
                 <span className="text-[11px] text-slate-400 block">Temperature Scaling (T)</span>
-                <span className="text-sm font-bold text-indigo-300 font-mono">T = 0.7850</span>
+                <span className="text-sm font-bold text-indigo-300 font-mono">{temperature === null ? '--' : `T = ${temperature.toFixed(4)}`}</span>
               </div>
             </div>
           </div>
 
-          {/* Card 2: Surviving Sepsis Campaign 1-Hour Care Bundle (Triggered if High Risk) */}
+          {assessmentError && <p role="status" className="text-sm text-amber-300">{assessmentError}</p>}
           {isHighRisk && (
-            <div className="bg-rose-950/30 border border-rose-500/40 rounded-2xl p-5 shadow-xl relative overflow-hidden animate-pulse">
-              <div className="flex items-center gap-2.5 text-rose-400 mb-2">
-                <ShieldAlert className="w-5 h-5 shrink-0" />
-                <h3 className="text-sm font-bold text-rose-200 uppercase tracking-wide">
-                  Surviving Sepsis 1-Hour Protocol Activated
-                </h3>
-              </div>
-              <p className="text-xs text-rose-300/90 mb-3">
-                Calibrated risk exceeds clinical alert cutoff (≥ 70%). Prompt initiation of the international standard bundle is recommended:
-              </p>
-              <ul className="space-y-2 text-xs text-rose-200">
-                <li className="flex items-center gap-2 bg-rose-900/20 p-2 rounded-lg border border-rose-800/30">
-                  <span className="w-5 h-5 rounded-full bg-rose-500/20 text-rose-300 flex items-center justify-center font-bold text-[10px]">1</span>
-                  <span>Measure blood lactate immediately (re-measure if &gt; 2 mmol/L)</span>
-                </li>
-                <li className="flex items-center gap-2 bg-rose-900/20 p-2 rounded-lg border border-rose-800/30">
-                  <span className="w-5 h-5 rounded-full bg-rose-500/20 text-rose-300 flex items-center justify-center font-bold text-[10px]">2</span>
-                  <span>Obtain 2 sets of blood cultures prior to starting antibiotics</span>
-                </li>
-                <li className="flex items-center gap-2 bg-rose-900/20 p-2 rounded-lg border border-rose-800/30">
-                  <span className="w-5 h-5 rounded-full bg-rose-500/20 text-rose-300 flex items-center justify-center font-bold text-[10px]">3</span>
-                  <span>Administer broad-spectrum empirical intravenous antimicrobials</span>
-                </li>
-                <li className="flex items-center gap-2 bg-rose-900/20 p-2 rounded-lg border border-rose-800/30">
-                  <span className="w-5 h-5 rounded-full bg-rose-500/20 text-rose-300 flex items-center justify-center font-bold text-[10px]">4</span>
-                  <span>Rapid administration of 30 mL/kg crystalloid for hypotension or lactate &ge; 4</span>
-                </li>
-              </ul>
+            <div className="flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-950/30 p-4 text-sm text-rose-200">
+              <ShieldAlert className="w-5 h-5 shrink-0" />
+              The model score reached the 70% demo alert threshold.
             </div>
           )}
 
@@ -753,7 +708,7 @@ export const SimulatorPage: React.FC = () => {
             </div>
 
             <p className="text-xs text-slate-400 mb-4">
-              Relative contribution of observed values ($x_t$) versus diagnostic missingness ($m_t$) in driving the current risk trajectory:
+              Value and observation-mask contributions to the model logit.
             </p>
 
             <div className="space-y-3">
@@ -771,7 +726,7 @@ export const SimulatorPage: React.FC = () => {
                           {feat.name}
                         </span>
                         <span className={`font-mono font-bold ${isPos ? 'text-rose-400' : 'text-emerald-400'}`}>
-                          {isPos ? '+' : '-'}{(absScore * 100).toFixed(1)}%
+                          {isPos ? '+' : '-'}{absScore.toFixed(3)}
                         </span>
                       </div>
                       <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mb-1.5">
@@ -781,47 +736,24 @@ export const SimulatorPage: React.FC = () => {
                         />
                       </div>
                       <div className="flex justify-between text-[10px] text-slate-500 font-mono">
-                        <span>Value Impact: {(feat.value_contribution * 100).toFixed(1)}%</span>
-                        <span>Mask Bit Impact: {(feat.missingness_contribution * 100).toFixed(1)}%</span>
+                        <span>Value: {feat.value_contribution.toFixed(3)}</span>
+                        <span>Mask: {feat.missingness_contribution.toFixed(3)}</span>
                       </div>
                     </div>
                   );
                 })
               ) : (
-                // Fallback factors if model is loading or offline
-                [
-                  { name: 'Heart Rate (HR)', val: '+18.4%', isPos: true, detail: 'Tachycardia progression' },
-                  { name: 'Mean Arterial Pressure (MAP)', val: '+24.1%', isPos: true, detail: 'Hypotensive deviation' },
-                  { name: 'Serum Lactate', val: '+19.8%', isPos: true, detail: 'Metabolic anaerobic stress' },
-                  { name: 'Missingness: PaCO2 Mask', val: '+7.2%', isPos: true, detail: 'Diagnostic ordering frequency' },
-                  { name: 'Blood Glucose', val: '-4.1%', isPos: false, detail: 'Normoglycemic stabilization' },
-                ].map((item, i) => (
-                  <div key={i} className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-xs">
-                    <div className="flex justify-between items-center mb-1">
-                      <span className="font-semibold text-slate-200 flex items-center gap-1.5">
-                        <span className={`w-2 h-2 rounded-full ${item.isPos ? 'bg-rose-400' : 'bg-emerald-400'}`} />
-                        {item.name}
-                      </span>
-                      <span className={`font-mono font-bold ${item.isPos ? 'text-rose-400' : 'text-emerald-400'}`}>
-                        {item.val}
-                      </span>
-                    </div>
-                    <span className="text-[10px] text-slate-500">{item.detail}</span>
-                  </div>
-                ))
+                <p className="text-xs text-slate-400">{isScoring ? 'Computing attributions…' : 'No model attributions available.'}</p>
               )}
             </div>
           </div>
 
-          {/* Card 4: Clinical Summary */}
-          <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400">
-            <span className="text-slate-200 font-semibold block mb-1">Interactive Sandbox Synthesis:</span>
-            {explanation?.summary || (
-              <span>
-                Simulated 12-hour observation window reflects active physiological instability. The combination of sustained tachycardia, borderline perfusion pressure, and informative lab testing cadence triggers the dual LSTM-GRU model&apos;s early detection threshold.
-              </span>
-            )}
-          </div>
+          {explanation?.summary && (
+            <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400">
+              <span className="text-slate-200 font-semibold block mb-1">Model attribution summary</span>
+              {explanation.summary}
+            </div>
+          )}
         </div>
       </div>
     </div>

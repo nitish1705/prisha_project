@@ -142,6 +142,7 @@ export interface DashboardSummary {
 
 export interface DatasetAnalytics {
   cohort_overview: Record<string, any>;
+  training_statistics?: { total_patients?: number; test_patients?: number };
   class_imbalance: Record<string, any>;
   demographics: Record<string, any>;
   sepsis_onset_dynamics: Record<string, any>;

@@ -11,6 +11,7 @@ import Patients from './pages/Patients';
 import PatientDetails from './pages/PatientDetails';
 import Alerts from './pages/Alerts';
 import Insights from './pages/Insights';
+import Simulator from './pages/Simulator';
 import SettingsPage from './pages/Settings';
 
 export default function App() {
@@ -120,6 +121,8 @@ export default function App() {
             onNavigateToTab={handleNavigate}
           />
         )}
+
+        {currentPage === 'simulator' && <Simulator />}
 
         {currentPage === 'insights' && (
           <Insights />

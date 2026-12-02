@@ -10,7 +10,7 @@ import {
 import { User } from '../types';
 import { SepsisLogo } from './SepsisLogo';
 
-export type MainNavPage = 'home' | 'dashboard' | 'patients' | 'alerts' | 'insights' | 'settings';
+export type MainNavPage = 'home' | 'dashboard' | 'patients' | 'alerts' | 'simulator' | 'insights' | 'settings';
 
 interface NavbarProps {
   currentPage: MainNavPage;
@@ -49,6 +49,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'dashboard', label: 'Dashboard' },
     { id: 'patients', label: 'Patients' },
     { id: 'alerts', label: 'Alerts', badge: activeAlertCount > 0 ? activeAlertCount : undefined },
+    { id: 'simulator', label: 'Simulator' },
     { id: 'insights', label: 'Insights' },
   ];
 

@@ -49,7 +49,7 @@ class SepsisPredictionService:
                 self.preprocessor = SepsisPreprocessor.load(prep_path)
             
             if os.path.isfile(model_path):
-                state_dict = torch.load(model_path, map_location=self.device)
+                state_dict = torch.load(model_path, map_location=self.device, weights_only=True)
                 hidden_dim = state_dict["lstm_branch.weight_hh_l0"].shape[1]
                 self.model, _ = build_model("proposed", hidden_dim=hidden_dim, num_layers=2)
                 self.model.load_state_dict(state_dict)
@@ -169,12 +169,17 @@ class SepsisPredictionService:
         # Sub-slice raw values to match window length (up to 12)
         raw_window = raw_vals[-min(len(raw_vals), 12):]
 
-        explanation = self.explainer.explain(x_tensor, raw_values_window=raw_window, top_n=top_n)
+        temperature = self.calibrator.temperature if self.calibrator and self.calibrator.is_fitted else 1.0
+        explanation = self.explainer.explain(
+            x_tensor, raw_values_window=raw_window, top_n=top_n, temperature=temperature
+        )
         
         # Construct summary sentence
         top_names = [f["name"] for f in explanation["top_features"] if f["direction"] == "positive"]
-        top_str = ", ".join(top_names[:3]) if top_names else "Stable physiological metrics"
-        summary = f"Risk driven primarily by {top_str} and associated measurement frequencies."
+        summary = (
+            f"Top inputs that increased the model logit: {', '.join(top_names[:3])}."
+            if top_names else "The displayed inputs lowered or had little effect on the model logit."
+        )
 
         now_iso = datetime.now(timezone.utc).isoformat()
 

@@ -45,7 +45,8 @@ class SepsisExplainer:
         self,
         window_tensor: torch.Tensor,
         raw_values_window: Optional[np.ndarray] = None,
-        top_n: int = 5
+        top_n: int = 5,
+        temperature: float = 1.0,
     ) -> Dict[str, Any]:
         """
         Computes Integrated Gradients for a single patient window [1, seq_len, input_dim].
@@ -54,6 +55,7 @@ class SepsisExplainer:
             window_tensor: Tensor of shape (1, seq_len, input_dim) or (seq_len, input_dim).
             raw_values_window: Optional original unimputed/unscaled values for display.
             top_n: Number of top driving features to return in summary.
+            temperature: Scale applied to the displayed probability. Attributions explain the raw logit.
         
         Returns:
             Dict containing current_risk, top_features (value, attribution, direction),
@@ -69,7 +71,7 @@ class SepsisExplainer:
         with torch.no_grad():
             res = self.model(x)
             logits = res[0]
-            current_risk = float(res[1].item())
+            current_risk = float(torch.sigmoid(logits / temperature).item())
 
         # Step 2: Integrated Gradients from neutral baseline (all-zeros)
         baseline = torch.zeros_like(x)

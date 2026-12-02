@@ -1,10 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   ArrowRight,
-  ShieldAlert,
   Sliders,
-  CheckCircle2,
-  AlertTriangle,
   FileText,
   Users,
   Activity,
@@ -14,7 +11,7 @@ import {
 } from 'lucide-react';
 import { MainNavPage } from '../components/Navbar';
 import { RiskBadge } from '../components/RiskBadge';
-import { LiveScoreResponse, RiskLevel } from '../types';
+import { LiveScoreResponse } from '../types';
 import api from '../services/api';
 
 interface LandingProps {
@@ -30,6 +27,7 @@ export const Landing: React.FC<LandingProps> = ({ onNavigate }) => {
   const [lactateMeasured, setLactateMeasured] = useState<boolean>(true);
 
   const [isScoring, setIsScoring] = useState<boolean>(false);
+  const [scoreUnavailable, setScoreUnavailable] = useState(false);
   const [scoreResult, setScoreResult] = useState<LiveScoreResponse | null>(null);
   const [activeArchetype, setActiveArchetype] = useState<string>('early_warning');
 
@@ -56,34 +54,19 @@ export const Landing: React.FC<LandingProps> = ({ onNavigate }) => {
   // Execute live inference against backend scoring service
   const runLiveAssessment = useCallback(async () => {
     setIsScoring(true);
+    setScoreUnavailable(false);
     try {
       const sequence = buildSequence();
       const res = await api.scoreObservationWindow(sequence, 'BED_SIM_01');
       setScoreResult(res);
     } catch (err) {
-      console.warn('Backend API connection simulated or offline:', err);
-      let score = 0.05;
-      if (heartRate > 100) score += 0.22;
-      if (map < 65) score += 0.32;
-      if (respRate > 22) score += 0.18;
-      if (lactateMeasured && lactate > 2.0) score += 0.22;
-      const prob = Math.min(0.96, Math.max(0.04, Math.round(score * 100) / 100));
-      const level: RiskLevel = prob >= 0.70 ? 'HIGH' : prob >= 0.30 ? 'MEDIUM' : 'LOW';
-
-      setScoreResult({
-        patient_id: 'BED_SIM_01',
-        risk_score: prob,
-        risk_level: level,
-        raw_probability: Math.min(0.99, prob * 1.08),
-        calibrated_probability: prob,
-        model_version: 'hospital-sepsis-predictor-v1',
-        window_hours_evaluated: 12,
-        timestamp: new Date().toISOString(),
-      });
+      console.warn('Model scoring failed:', err);
+      setScoreResult(null);
+      setScoreUnavailable(true);
     } finally {
       setIsScoring(false);
     }
-  }, [buildSequence, heartRate, map, respRate, lactate, lactateMeasured]);
+  }, [buildSequence]);
 
   useEffect(() => {
     runLiveAssessment();
@@ -113,7 +96,7 @@ export const Landing: React.FC<LandingProps> = ({ onNavigate }) => {
     }
   };
 
-  const currentRisk = scoreResult?.risk_score ?? 0.45;
+  const currentRisk = scoreResult?.risk_score ?? 0;
   const isHighAlert = currentRisk >= 0.70;
 
   return (
@@ -131,7 +114,7 @@ export const Landing: React.FC<LandingProps> = ({ onNavigate }) => {
           </h1>
 
           <p className="text-sm sm:text-base text-[#F3EDE6]/85 font-normal leading-relaxed max-w-2xl">
-            A real-time clinical intelligence platform designed for ICU charge nurses, intensivists, and hospital managers. Continuously predicts sepsis risk up to <strong>4.6 hours early</strong>, prioritizes critical beds, and reduces nurse alarm fatigue by <strong>68%</strong>.
+            A research prototype for hourly sepsis risk estimation from ICU time series. Try the model on synthetic observations and inspect how measured values and observation masks contribute to its scores.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -166,26 +149,26 @@ export const Landing: React.FC<LandingProps> = ({ onNavigate }) => {
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-4 rounded-2xl bg-[#FAF6F0] border border-[#2D595D]/20 shadow-sm">
           <span className="text-[11px] font-bold text-[#2D595D] uppercase tracking-wider block">Alarm Specificity</span>
-          <div className="text-2xl sm:text-3xl font-black text-[#1E3E41] font-mono mt-1">97.2%</div>
-          <p className="text-xs text-[#2D595D]/80 mt-1">Suppresses false alerts, reducing nurse burnout</p>
+          <div className="text-2xl sm:text-3xl font-black text-[#1E3E41] font-mono mt-1">98.5%</div>
+          <p className="text-xs text-[#2D595D]/80 mt-1">Window-level specificity on the held-out set</p>
         </div>
 
         <div className="p-4 rounded-2xl bg-[#FAF6F0] border border-[#2D595D]/20 shadow-sm">
-          <span className="text-[11px] font-bold text-[#2D595D] uppercase tracking-wider block">Early Warning Lead</span>
-          <div className="text-2xl sm:text-3xl font-black text-[#1E3E41] font-mono mt-1">4.6 hrs</div>
-          <p className="text-xs text-[#2D595D]/80 mt-1">Time to initiate the 1-Hour Care Bundle</p>
+          <span className="text-[11px] font-bold text-[#2D595D] uppercase tracking-wider block">Test AUROC</span>
+          <div className="text-2xl sm:text-3xl font-black text-[#1E3E41] font-mono mt-1">0.740</div>
+          <p className="text-xs text-[#2D595D]/80 mt-1">Hybrid model with observation masks</p>
         </div>
 
         <div className="p-4 rounded-2xl bg-[#FAF6F0] border border-[#2D595D]/20 shadow-sm">
           <span className="text-[11px] font-bold text-[#2D595D] uppercase tracking-wider block">Detection Sensitivity</span>
-          <div className="text-2xl sm:text-3xl font-black text-[#1E3E41] font-mono mt-1">84.6%</div>
-          <p className="text-xs text-[#2D595D]/80 mt-1">Identifies pre-septic patients before shock</p>
+          <div className="text-2xl sm:text-3xl font-black text-[#1E3E41] font-mono mt-1">8.7%</div>
+          <p className="text-xs text-[#2D595D]/80 mt-1">Sensitivity at the validation-selected threshold</p>
         </div>
 
         <div className="p-4 rounded-2xl bg-[#FAF6F0] border border-[#2D595D]/20 shadow-sm">
-          <span className="text-[11px] font-bold text-[#2D595D] uppercase tracking-wider block">ICU Ward Surveillance</span>
-          <div className="text-2xl sm:text-3xl font-black text-[#1E3E41] font-mono mt-1">24/7</div>
-          <p className="text-xs text-[#2D595D]/80 mt-1">Continuous telemetry across all active beds</p>
+          <span className="text-[11px] font-bold text-[#2D595D] uppercase tracking-wider block">Test AUPRC</span>
+          <div className="text-2xl sm:text-3xl font-black text-[#1E3E41] font-mono mt-1">0.097</div>
+          <p className="text-xs text-[#2D595D]/80 mt-1">Positive-window prevalence was 2.65%</p>
         </div>
       </section>
 
@@ -199,7 +182,7 @@ export const Landing: React.FC<LandingProps> = ({ onNavigate }) => {
               Bedside Patient Risk Triage Simulator
             </h2>
             <p className="text-xs text-[#2D595D]/80 mt-0.5">
-              Simulate patient vital signs to evaluate real-time hospital sepsis risk triage and protocol recommendations.
+              Change synthetic vital signs and lab availability to see how the model score responds.
             </p>
           </div>
 
@@ -362,24 +345,8 @@ export const Landing: React.FC<LandingProps> = ({ onNavigate }) => {
               </span>
             </div>
 
-            {/* Protocol Action Card */}
-            <div className={`p-4 rounded-xl border text-xs leading-relaxed ${
-              isHighAlert
-                ? 'bg-rose-50 border-rose-300 text-rose-950'
-                : currentRisk >= 0.30
-                ? 'bg-amber-50 border-amber-300 text-amber-950'
-                : 'bg-emerald-50 border-emerald-300 text-emerald-950'
-            }`}>
-              <div className="font-bold mb-1 flex items-center gap-1.5">
-                {isHighAlert ? <ShieldAlert className="w-4 h-4 text-rose-600" /> : currentRisk >= 0.30 ? <AlertTriangle className="w-4 h-4 text-amber-600" /> : <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
-                <span>{isHighAlert ? 'High Alert: Trigger Surviving Sepsis Bundle' : currentRisk >= 0.30 ? 'Moderate Alert: Intensify Nursing Checks' : 'Patient Stable: Routine ICU Monitoring'}</span>
-              </div>
-              {isHighAlert
-                ? 'Urgent: Draw blood cultures, order repeat stat lactate, initiate broad-spectrum IV antibiotics, and administer 30 mL/kg crystalloid resuscitation.'
-                : currentRisk >= 0.30
-                ? 'Subtle hemodynamic deviation: re-evaluate blood pressure in 1 hour and check serial lactate.'
-                : 'Vitals and laboratory telemetry are within stable parameters.'}
-            </div>
+            {scoreUnavailable && <p role="status" className="text-sm text-amber-200">Model scoring is unavailable. Check the backend and retry.</p>}
+            {scoreResult && <p className="text-sm text-slate-200">Synthetic case. Demo risk tier: {scoreResult.risk_level}.</p>}
           </div>
         </div>
       </section>
@@ -398,7 +365,7 @@ export const Landing: React.FC<LandingProps> = ({ onNavigate }) => {
             </div>
             <h3 className="font-bold text-sm text-[#1E3E41]">1. Ingest Bedside Telemetry</h3>
             <p className="text-xs text-[#2D595D]/80 leading-relaxed">
-              Streams continuous vital telemetry and laboratory results directly from bedside monitors and the hospital LIS.
+              The simulator submits synthetic hourly vital signs and laboratory observations.
             </p>
           </div>
 
@@ -418,7 +385,7 @@ export const Landing: React.FC<LandingProps> = ({ onNavigate }) => {
             </div>
             <h3 className="font-bold text-sm text-[#1E3E41]">3. Bedside Alert & Rapid Care</h3>
             <p className="text-xs text-[#2D595D]/80 leading-relaxed">
-              Dispatches early prioritized warnings to ICU staff with clear explanations and 1-hour care bundle actions.
+              The prototype shows research risk scores, illustrative alerts, and feature attributions.
             </p>
           </div>
         </div>

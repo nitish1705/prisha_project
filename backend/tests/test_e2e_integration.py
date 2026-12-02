@@ -5,6 +5,8 @@ import pytest
 from fastapi.testclient import TestClient
 from backend.app.main import app
 
+ARTIFACTS_DIR = Path(__file__).resolve().parents[2] / "artifacts"
+
 @pytest.fixture(scope="module")
 def client():
     with TestClient(app) as test_client:
@@ -130,6 +132,7 @@ def test_e2e_live_simulation_and_explainability_scoring(client):
     exp_data = exp_resp.json()
 
     assert exp_data["patient_id"] == "P_E2E_SIM_001"
+    assert exp_data["risk_score"] == score_data["risk_score"]
     assert len(exp_data["top_features"]) > 0
     for feat in exp_data["top_features"]:
         assert "name" in feat
@@ -193,9 +196,11 @@ def test_e2e_model_performance_and_ablation_benchmarks(client):
     assert "ablation_comparison" in perf
     assert len(perf["ablation_comparison"]) == 5
     assert "Proposed" in perf["best_model_name"]
-    summary_path = Path(__file__).resolve().parents[2] / "artifacts" / "calibration_summary.json"
+    summary_path = ARTIFACTS_DIR / "calibration_summary.json"
     summary = json.loads(summary_path.read_text())
     assert perf["calibration_temperature"] == pytest.approx(summary["temperature"], abs=0.0001)
+    model_info = client.get("/api/predictions/model-info").json()
+    assert perf["calibration_temperature"] == model_info["optimal_temperature_T"]
 
     # Verify proposed model outperforming unmasked baselines
     proposed = perf["ablation_comparison"]["proposed"]
@@ -206,6 +211,7 @@ def test_e2e_model_performance_and_ablation_benchmarks(client):
     data_resp = client.get("/api/analytics/dataset")
     assert data_resp.status_code == 200
     dataset = data_resp.json()
-    assert dataset["cohort_overview"]["patients_analyzed"] > 0
-    assert "class_imbalance" in dataset
-    assert "44.0:1" in dataset["class_imbalance"]["hourly_class_imbalance_ratio"]
+    saved_statistics = json.loads((ARTIFACTS_DIR / "dataset_statistics.json").read_text())
+    assert dataset["cohort_overview"] == saved_statistics["cohort_overview"]
+    training_statistics = json.loads((ARTIFACTS_DIR / "training_statistics.json").read_text())
+    assert dataset["training_statistics"] == training_statistics
