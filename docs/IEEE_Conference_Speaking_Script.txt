@@ -1,0 +1,91 @@
+IEEE NICE-TEAS ASIA 2026
+Explainable Hybrid LSTM–GRU Model for Missingness-Aware Early Sepsis Prediction
+Conference speaking script
+
+Aim for 7–8 minutes including pauses and slide changes. The times are
+rehearsal targets. Bracketed directions are silent. If you show the live
+demo, use the optional cue on Slide 11 after its first paragraph.
+
+SLIDE 1   0:00–0:35   Title
+
+Hello, everyone. I’m Prisha Kerin Mercy from St. Joseph’s Institute of Technology, Chennai.
+
+If the same lactate value appears in two hourly records, should a model read them the same way? [Pause.] In one hour, it was measured. In the next, we carried it forward because there was no new result. That difference is the starting point of our study. We wanted to know whether telling the model which values were actually measured could improve early sepsis risk prediction.
+
+SLIDE 2   0:35–1:15   Problem statement
+
+ICU data are uneven. A monitor may record vital signs frequently, while hours pass between lab results. When we fill a gap, the model gets a usable number. We also give it a flag so it knows whether that number came from a measurement at that hour.
+
+There’s another challenge. Only 746 of our 28,176 test windows had a positive sepsis label. [Point to 2.65%.] That’s fewer than three in every hundred, so an overall accuracy figure can hide how many positive windows the model misses.
+
+SLIDE 3   1:15–1:45   Related work
+
+The PhysioNet challenge gave us the dataset and the hourly prediction task. Earlier studies showed that the pattern of which tests are recorded can carry information. We built on that idea by testing it in two kinds of model and adding ways to check the reported probabilities and explain individual scores.
+
+SLIDE 4   1:45–2:15   Proposed solution and objectives
+
+We asked three questions. Do the flags help the model put positive windows higher in the risk ranking? Do the probabilities agree with what we observe? And when a score changes, can we see which inputs contributed to it? Those questions shaped how we built the model and how we tested it.
+
+SLIDE 5   2:15–3:05   Cohort and preprocessing
+
+We used 5,000 ICU stays. We trained on 3,500, used 750 to choose the saved model and its cutoff, and set aside the other 750 for testing. We kept each patient in a single group because their hourly windows often share the same measurements.
+
+[Point to the 12-hour lookback.]
+
+At any hour, the model sees only data from that hour and the hours before it. We carry earlier readings forward where we can, and use statistics from the training patients to fill remaining gaps and scale the inputs. The benchmark starts marking windows positive six hours before its defined onset. That’s how the dataset sets up the early-warning task.
+
+SLIDE 6   3:05–3:55   Model architecture and formulation
+
+[Trace the two branches in the diagram.]
+
+Each hour gives us forty values and forty measurement flags. One means measured and zero means missing. Two networks, an LSTM and a GRU, each read the same twelve-hour sequence and build their own summary. We combine the summaries into one score, then adjust the resulting probability using temperature scaling.
+
+To explain a score, we use integrated gradients. It compares the input with a reference and estimates how much each value or flag moved the score up or down. That lets us look at the contributions from the measurements and the observation flags separately.
+
+SLIDE 7   3:55–4:25   Baseline models and evaluation design
+
+How do we tell whether the gain came from the extra flags or from combining two networks? We compare the LSTM with and without the flags, then make the same comparison for the hybrid. A standalone GRU gives us one more benchmark. We choose each model’s cutoff on the validation patients and carry it over to the test group.
+
+SLIDE 8   4:25–4:55   Implementation and model training
+
+[Point to the two curves.]
+
+We gave positive windows extra weight because there were so few of them. As training continued, the error on the training examples fell, while the error on the validation examples rose. That’s a sign of overfitting. We kept the version from the first pass, where validation error was lowest.
+
+SLIDE 9   4:55–5:55   Held-out performance across five models
+
+[Point to A and D, then C and P.]
+
+Look first at what happens when we add the flags. For the LSTM, AUROC rose from 0.617 to 0.733. For the hybrid, it rose from 0.636 to 0.740. AUROC tells us how well the model ranks positive windows above negatives.
+
+The hybrid with flags also had the highest AUPRC, about 0.097, against a baseline of about 0.027. AUPRC helps us judge performance when positives are rare. The two models with flags were close in AUROC. Adding the flags gave us the clearest gain, and we saw it in both comparisons.
+
+SLIDE 10   5:55–6:50   Calibration and alert performance
+
+We learned the probability adjustment from the validation data. On the separate test set, the calibration error fell from about 0.111 to 0.091. The order of the scores stayed the same.
+
+[Pause before giving the alert result.]
+
+What happened when we turned those scores into alerts? At the chosen cutoff, the model correctly left 98.5 percent of negative windows unflagged. But it caught only 65 of the 746 positive windows. That’s 8.7 percent sensitivity. This is the main limitation of the study. The model ranked windows better, and we still missed most positives at that cutoff.
+
+SLIDE 11   6:50–7:20   System architecture
+
+We put the trained model behind a web simulator so we could explore what it does with one case. The website sends a twelve-hour example to the backend and displays the probability and the inputs that influenced the score.
+
+For example, we can take the same case, mark lactate as missing, and see how both the score and the explanation change.
+
+SLIDE 12   7:20–7:50   Conclusion and future work
+
+That brings us back to the lactate result we started with. Keeping track of which values were actually recorded helped both models rank risk. The next question is whether that gain holds up in another ICU and at a cutoff that catches more positives with a manageable number of false alerts. Thank you for listening. I’m happy to take your questions.
+
+OPTIONAL DEMO CUE   Slide 11   About 25 seconds
+
+[Preload Severe Septic Shock in the Simulator and run it before presenting.]
+
+“This synthetic twelve-hour case scores about 31 percent. I’ll mark lactate as missing and keep the other inputs the same.”
+
+[Toggle Serum Lactate to Missing and run the assessment again.]
+
+“The score is now 19 percent. The model sees that lactate was unmeasured, and we can see the updated contributions below.”
+
+[Return to Slide 12.]
